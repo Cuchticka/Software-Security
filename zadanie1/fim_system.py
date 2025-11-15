@@ -17,6 +17,7 @@ from datetime import datetime
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from typing import Dict, Optional, Tuple
+import urllib.request
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa, padding
@@ -254,17 +255,54 @@ class HTMLContentGenerator:
         meniny = self.get_meniny_for_date(now)
 
         if self.use_external_api:
+            # Try to fetch the name server-side from the embed URL. This will
+            # attempt a plain HTTP GET and a simple regex extraction. If the
+            # widget requires client-side JS to render the name, this may fail
+            # and return an empty string.
+            name = self.fetch_meniny_name_from_embed()
+            # If we got nothing, leave the field empty (client may fill it),
+            # otherwise insert the extracted name directly.
             dynamic_content = f'''        <div class="date">{date_str}</div>
         <div class="meniny-label">Meniny má:</div>
-        <div class="meniny-name">
-            <script src="https://calendar.zoznam.sk/embed1/sk/sk/" type="text/javascript"></script>
-        </div>'''
+        <div class="meniny-name">{name}</div>'''
         else:
             dynamic_content = f'''        <div class="date">{date_str}</div>
         <div class="meniny-label">Meniny má:</div>
         <div class="meniny-name">{meniny}</div>'''
 
         return dynamic_content
+
+    def fetch_meniny_name_from_embed(self) -> str:
+        """Attempt to fetch the meniny name from the external embed URL.
+
+        This performs a simple HTTP GET and searches the response HTML for an
+        element with class `calwid_name1` or id `calwid_name1`. If the embed
+        requires client-side rendering (JS) this may return an empty string.
+        """
+        url = "https://calendar.zoznam.sk/embed1/sk/sk/"
+        try:
+            with urllib.request.urlopen(url, timeout=5) as resp:
+                html = resp.read().decode('utf-8', errors='ignore')
+
+            # Try class-based match first
+            m = re.search(r'class=["\']calwid_name1["\'][^>]*>([^<]+)<', html)
+            if m:
+                return m.group(1).strip()
+
+            # Try id-based match
+            m = re.search(r'id=["\']calwid_name1["\'][^>]*>([^<]+)<', html)
+            if m:
+                return m.group(1).strip()
+
+            # Try a looser search for the token calwid_name1 followed by text
+            m = re.search(r'calwid_name1[^>]*>\s*([^<\n]+)', html)
+            if m:
+                return m.group(1).strip()
+        except Exception:
+            # Network or parsing error — return empty and let the caller decide
+            return ""
+
+        return ""
 
     def inject_content_into_html(self, html_file: str, div_id: str) -> str:
         """Vloží dynamický obsah do existujúceho HTML súboru"""
