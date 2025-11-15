@@ -17,6 +17,7 @@ from datetime import datetime
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from typing import Dict, Optional, Tuple
+import threading
 import urllib.request
 
 from cryptography.hazmat.primitives import hashes, serialization
@@ -148,11 +149,16 @@ class DatabaseManager:
     def __init__(self, db_path: str):
         self.db_path = db_path
         self.conn = None
+        # Lock to serialize DB access when the connection is used from
+        # multiple threads (watcher runs checks/updates on different threads).
+        self.lock = threading.RLock()
         self._initialize_database()
 
     def _initialize_database(self):
         """Vytvorí databázové tabuľky"""
-        self.conn = sqlite3.connect(self.db_path)
+        # Allow the SQLite connection to be used across threads and rely on
+        # our own lock to serialize access.
+        self.conn = sqlite3.connect(self.db_path, check_same_thread=False)
         cursor = self.conn.cursor()
 
         cursor.execute('''
@@ -183,34 +189,41 @@ class DatabaseManager:
 
     def save_baseline(self, file_path: str, file_hash: str, signature: bytes):
         """Uloží baseline súboru"""
-        cursor = self.conn.cursor()
-        cursor.execute('''
-            INSERT OR REPLACE INTO file_baseline (file_path, hash, signature, updated_at)
-            VALUES (?, ?, ?, CURRENT_TIMESTAMP)
-        ''', (file_path, file_hash, signature))
-        self.conn.commit()
+        with self.lock:
+            cursor = self.conn.cursor()
+            cursor.execute('''
+                INSERT OR REPLACE INTO file_baseline (file_path, hash, signature, updated_at)
+                VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+            ''', (file_path, file_hash, signature))
+            self.conn.commit()
 
     def get_baseline(self, file_path: str) -> Optional[Tuple[str, bytes]]:
         """Získa baseline súboru"""
-        cursor = self.conn.cursor()
-        cursor.execute('SELECT hash, signature FROM file_baseline WHERE file_path = ?', (file_path,))
-        result = cursor.fetchone()
-        return result if result else None
+        with self.lock:
+            cursor = self.conn.cursor()
+            cursor.execute('SELECT hash, signature FROM file_baseline WHERE file_path = ?', (file_path,))
+            result = cursor.fetchone()
+            return result if result else None
 
     def log_event(self, file_path: str, event_type: str, status: str,
                   hash_old: str = None, hash_new: str = None, message: str = None):
         """Zaloguje udalosť"""
-        cursor = self.conn.cursor()
-        cursor.execute('''
-            INSERT INTO integrity_log (file_path, event_type, hash_old, hash_new, status, message)
-            VALUES (?, ?, ?, ?, ?, ?)
-        ''', (file_path, event_type, hash_old, hash_new, status, message))
-        self.conn.commit()
+        with self.lock:
+            cursor = self.conn.cursor()
+            cursor.execute('''
+                INSERT INTO integrity_log (file_path, event_type, hash_old, hash_new, status, message)
+                VALUES (?, ?, ?, ?, ?, ?)
+            ''', (file_path, event_type, hash_old, hash_new, status, message))
+            self.conn.commit()
 
     def close(self):
         """Zatvorí databázové spojenie"""
-        if self.conn:
-            self.conn.close()
+        with self.lock:
+            if self.conn:
+                try:
+                    self.conn.close()
+                finally:
+                    self.conn = None
 
 
 class HTMLContentGenerator:
@@ -442,6 +455,23 @@ class FIMSystem:
         self.logger.info("Spúšťam aktualizáciu HTML súboru...")
 
         try:
+            # Always verify integrity before updating. Do NOT create a baseline
+            # during this check; if the check fails, abort the update to avoid
+            # overwriting a potentially tampered file.
+            html_file = self.config.html_file
+            ok = self._verify_integrity(create_baseline_if_missing=False)
+            if not ok:
+                self.logger.error("Aborting update: integrity check failed")
+                self.db.log_event(html_file, "UPDATE", "ABORTED", None, None,
+                                  "Aborted update because integrity check failed")
+                # send alert about attempted update while integrity is compromised
+                try:
+                    self.alert.send_alert("Update aborted - integrity issue",
+                                         f"Update aborted for {html_file} because integrity check failed.")
+                except Exception:
+                    self.logger.exception("Failed to send alert about aborted update")
+                raise RuntimeError("Integrity check failed - update aborted")
+
             # Vlož nový obsah do HTML
             html_file = self.content_gen.inject_content_into_html(
                 self.config.html_file,
@@ -474,6 +504,14 @@ class FIMSystem:
 
     def verify_integrity(self) -> bool:
         """Overí integritu súboru"""
+        return self._verify_integrity(create_baseline_if_missing=True)
+
+    def _verify_integrity(self, create_baseline_if_missing: bool = True) -> bool:
+        """Internal integrity check. If create_baseline_if_missing is True,
+        a missing baseline will cause an automatic baseline creation via
+        update_and_sign(). If False, the check will fail when baseline is
+        missing (useful to prevent accidental baseline creation before an
+        update)."""
         self.logger.info("Spúšťam kontrolu integrity...")
 
         html_file = self.config.html_file
@@ -487,9 +525,15 @@ class FIMSystem:
         # Načítaj baseline
         baseline = self.db.get_baseline(html_file)
         if not baseline:
-            self.logger.warning("Baseline neexistuje. Vytváram nový...")
-            self.update_and_sign()
-            return True
+            if create_baseline_if_missing:
+                self.logger.warning("Baseline neexistuje. Vytváram nový...")
+                self.update_and_sign()
+                return True
+            else:
+                self.logger.error("Baseline neexistuje. Kontrola zlyhala (baseline missing)")
+                self.db.log_event(html_file, "CHECK", "ERROR", None, None,
+                                  "Baseline neexistuje")
+                return False
 
         baseline_hash, baseline_signature = baseline
 
