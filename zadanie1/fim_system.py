@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-File Integrity Monitoring System s generovaním HTML stránky s meninami
+File Integrity Monitoring System s priamym vkladaním do existujúceho HTML
 Autor: FIM System
-Verzia: 1.0
+Verzia: 3.0
 """
 
 import os
@@ -12,10 +12,10 @@ import hashlib
 import sqlite3
 import logging
 import smtplib
+import re
 from datetime import datetime
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from pathlib import Path
 from typing import Dict, Optional, Tuple
 
 from cryptography.hazmat.primitives import hashes, serialization
@@ -43,7 +43,9 @@ class Config:
             "smtp_user": "your_email@gmail.com",
             "smtp_password": "your_password",
             "alert_email": "admin@example.com",
-            "meniny_data": "meniny.json"
+            "meniny_data": "meniny.json",
+            "dynamic_div_id": "dynamic-content",
+            "use_external_api": False
         }
 
         if os.path.exists(self.config_file):
@@ -51,7 +53,6 @@ class Config:
                 loaded_config = json.load(f)
                 default_config.update(loaded_config)
         else:
-            # Vytvor default config
             with open(self.config_file, 'w', encoding='utf-8') as f:
                 json.dump(default_config, f, indent=4, ensure_ascii=False)
 
@@ -84,7 +85,6 @@ class CryptoManager:
         )
         self.public_key = self.private_key.public_key()
 
-        # Ulož privátny klúč
         with open(self.private_key_path, 'wb') as f:
             f.write(self.private_key.private_bytes(
                 encoding=serialization.Encoding.PEM,
@@ -92,7 +92,6 @@ class CryptoManager:
                 encryption_algorithm=serialization.NoEncryption()
             ))
 
-        # Ulož verejný klúč
         with open(self.public_key_path, 'wb') as f:
             f.write(self.public_key.public_bytes(
                 encoding=serialization.Encoding.PEM,
@@ -213,11 +212,12 @@ class DatabaseManager:
             self.conn.close()
 
 
-class HTMLGenerator:
-    """Generátor HTML stránky s meninami"""
+class HTMLContentGenerator:
+    """Generátor dynamického obsahu pre HTML"""
 
-    def __init__(self, meniny_file: str):
+    def __init__(self, meniny_file: str, use_external_api: bool = False):
         self.meniny_file = meniny_file
+        self.use_external_api = use_external_api
         self.meniny_data = self._load_meniny()
 
     def _load_meniny(self) -> Dict:
@@ -225,7 +225,6 @@ class HTMLGenerator:
         default_meniny = {
             "1": {"1": "Nový rok", "2": "Alexandra", "3": "Daniela"},
             "11": {"15": "Leopold", "16": "Agnesa", "17": "Klaudia"}
-            # Doplniť všetky dni v roku
         }
 
         if os.path.exists(self.meniny_file):
@@ -245,8 +244,8 @@ class HTMLGenerator:
             return self.meniny_data[month][day]
         return "Bez mena"
 
-    def generate_html(self, output_file: str) -> str:
-        """Vygeneruje HTML súbor"""
+    def generate_dynamic_content(self) -> str:
+        """Vygeneruje dynamický obsah pre vloženie do DIV"""
         now = datetime.now()
         day_names_sk = ["Pondelok", "Utorok", "Streda", "Štvrtok", "Piatok", "Sobota", "Nedeľa"]
         day_name = day_names_sk[now.weekday()]
@@ -254,77 +253,78 @@ class HTMLGenerator:
         date_str = f"{day_name}, {now.day}. {self._get_month_name(now.month)} {now.year}"
         meniny = self.get_meniny_for_date(now)
 
-        html_content = f'''<!DOCTYPE html>
-<html lang="sk">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dátum a Meniny - {now.strftime("%d.%m.%Y")}</title>
-    <style>
-        * {{
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }}
-
-        body {{
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #24272F;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }}
-
-        .card {{
-            background: #24272F;
-            border-radius: 20px;
-            padding: 60px 100px;
-            box-shadow: 40px 40px 96px rgba(0, 0, 0, 0.5);
-            text-align: center;
-            min-width: 700px;
-        }}
-
-        .date {{
-            color: #ffffff;
-            font-size: 2em;
-            font-weight: 300;
-            margin-bottom: 30px;
-            letter-spacing: 1px;
-        }}
-
-        .meniny-label {{
-            color: #8b9dc3;
-            font-size: 1.2em;
-            margin-bottom: 15px;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            font-weight: 300;
-        }}
-
-        .meniny-name {{
-            color: #4ade80;
-            font-size: 3em;
-            font-weight: 600;
-            text-shadow: 0 0 30px rgba(74, 222, 128, 0.5);
-            letter-spacing: 2px;
-        }}
-    </style>
-</head>
-<body>
-    <div class="card">
-        <div class="date">{date_str}</div>
+        if self.use_external_api:
+            dynamic_content = f'''        <div class="date">{date_str}</div>
         <div class="meniny-label">Meniny má:</div>
-        <div class="meniny-name">{meniny}</div>
-    </div>
-</body>
-</html>'''
+        <div class="meniny-name">
+            <script src="https://calendar.zoznam.sk/embed1/sk/sk/" type="text/javascript"></script>
+        </div>'''
+        else:
+            dynamic_content = f'''        <div class="date">{date_str}</div>
+        <div class="meniny-label">Meniny má:</div>
+        <div class="meniny-name">{meniny}</div>'''
 
-        with open(output_file, 'w', encoding='utf-8') as f:
-            f.write(html_content)
+        return dynamic_content
 
-        return output_file
+    def inject_content_into_html(self, html_file: str, div_id: str) -> str:
+        """Vloží dynamický obsah do existujúceho HTML súboru"""
+        if not os.path.exists(html_file):
+            raise FileNotFoundError(f"HTML súbor {html_file} neexistuje!")
+
+        # Načítaj existujúci HTML
+        with open(html_file, 'r', encoding='utf-8') as f:
+            html_content = f.read()
+
+        # Vygeneruj nový dynamický obsah
+        new_content = self.generate_dynamic_content()
+
+        # Nájdi začiatok target divu
+        start_pattern = f'<div id="{div_id}">'
+        start_idx = html_content.find(start_pattern)
+
+        if start_idx == -1:
+            raise ValueError(f"DIV s id='{div_id}' nebol nájdený v HTML súbore!")
+
+        # Začni hľadať od konca otváraceho tagu
+        search_start = start_idx + len(start_pattern)
+
+        # Počítaj vnorené divy
+        depth = 1
+        i = search_start
+
+        while i < len(html_content) and depth > 0:
+            # Hľadaj ďalší otváracú alebo zatváraciu značku
+            next_open = html_content.find('<div', i)
+            next_close = html_content.find('</div>', i)
+
+            # Ak niet zatváracej značky, chyba
+            if next_close == -1:
+                raise ValueError(f"Nezatvorený DIV s id='{div_id}'!")
+
+            # Ak je otváracá značka bližšie ako zatváracá
+            if next_open != -1 and next_open < next_close:
+                depth += 1
+                i = next_open + 4
+            else:
+                depth -= 1
+                if depth == 0:
+                    # Našli sme správnu zatváraciu značku
+                    end_idx = next_close
+                    break
+                i = next_close + 6
+
+        # Zostav nový HTML
+        updated_html = (
+                html_content[:start_idx] +
+                f'<div id="{div_id}">\n{new_content}\n    </div>' +
+                html_content[end_idx + 6:]  # +6 pre dĺžku '</div>'
+        )
+
+        # Ulož aktualizovaný HTML
+        with open(html_file, 'w', encoding='utf-8') as f:
+            f.write(updated_html)
+
+        return html_file
 
     @staticmethod
     def _get_month_name(month: int) -> str:
@@ -384,7 +384,7 @@ class FIMSystem:
         self._setup_logging()
         self.crypto = CryptoManager(self.config.private_key, self.config.public_key)
         self.db = DatabaseManager(self.config.database)
-        self.html_gen = HTMLGenerator(self.config.meniny_data)
+        self.content_gen = HTMLContentGenerator(self.config.meniny_data, self.config.use_external_api)
         self.alert = AlertManager(self.config, self.logger)
 
     def _setup_logging(self):
@@ -399,32 +399,40 @@ class FIMSystem:
         )
         self.logger = logging.getLogger(__name__)
 
-    def generate_and_sign(self) -> str:
-        """Vygeneruje HTML a podpíše ho"""
-        self.logger.info("Spúšťam generovanie HTML súboru...")
+    def update_and_sign(self) -> str:
+        """Aktualizuje HTML a podpíše ho"""
+        self.logger.info("Spúšťam aktualizáciu HTML súboru...")
 
-        # Vygeneruj HTML
-        html_file = self.html_gen.generate_html(self.config.html_file)
-        self.logger.info(f"HTML súbor vygenerovaný: {html_file}")
+        try:
+            # Vlož nový obsah do HTML
+            html_file = self.content_gen.inject_content_into_html(
+                self.config.html_file,
+                self.config.dynamic_div_id
+            )
+            self.logger.info(f"HTML súbor aktualizovaný: {html_file}")
 
-        # Načítaj obsah
-        with open(html_file, 'rb') as f:
-            content = f.read()
+            # Načítaj obsah
+            with open(html_file, 'rb') as f:
+                content = f.read()
 
-        # Vypočítaj hash
-        file_hash = self.crypto.calculate_hash(content)
+            # Vypočítaj hash
+            file_hash = self.crypto.calculate_hash(content)
 
-        # Podpíš
-        signature = self.crypto.sign_data(content)
+            # Podpíš
+            signature = self.crypto.sign_data(content)
 
-        # Ulož baseline
-        self.db.save_baseline(html_file, file_hash, signature)
-        self.db.log_event(html_file, "GENERATE", "SUCCESS", None, file_hash,
-                          "Súbor vygenerovaný a podpísaný")
+            # Ulož baseline
+            self.db.save_baseline(html_file, file_hash, signature)
+            self.db.log_event(html_file, "UPDATE", "SUCCESS", None, file_hash,
+                              "Súbor aktualizovaný a podpísaný")
 
-        self.logger.info(f"Súbor podpísaný. Hash: {file_hash[:16]}...")
+            self.logger.info(f"Súbor podpísaný. Hash: {file_hash[:16]}...")
 
-        return html_file
+            return html_file
+        except Exception as e:
+            self.logger.error(f"Chyba pri aktualizácii: {e}")
+            self.db.log_event(self.config.html_file, "UPDATE", "ERROR", None, None, str(e))
+            raise
 
     def verify_integrity(self) -> bool:
         """Overí integritu súboru"""
@@ -442,7 +450,7 @@ class FIMSystem:
         baseline = self.db.get_baseline(html_file)
         if not baseline:
             self.logger.warning("Baseline neexistuje. Vytváram nový...")
-            self.generate_and_sign()
+            self.update_and_sign()
             return True
 
         baseline_hash, baseline_signature = baseline
@@ -471,7 +479,7 @@ class FIMSystem:
                 # Odošli alert
                 self.alert.send_alert(
                     "Neautorizovaná zmena súboru",
-                    f"Súbor {html_file} byl neoprávnene zmenený!\n\n"
+                    f"Súbor {html_file} bol neoprávnene zmenený!\n\n"
                     f"Baseline hash: {baseline_hash}\n"
                     f"Aktuálny hash: {current_hash}\n\n"
                     f"Podpis súboru je neplatný!"
@@ -485,9 +493,9 @@ class FIMSystem:
             return True
 
     def run_daily_update(self):
-        """Denná aktualizácia - vygeneruje nový súbor"""
+        """Denná aktualizácia - aktualizuje obsah"""
         self.logger.info("=== DENNÁ AKTUALIZÁCIA ===")
-        self.generate_and_sign()
+        self.update_and_sign()
         self.logger.info("=== AKTUALIZÁCIA DOKONČENÁ ===")
 
     def run_integrity_check(self):
@@ -506,9 +514,9 @@ def main():
     """Hlavná funkcia"""
     import argparse
 
-    parser = argparse.ArgumentParser(description='File Integrity Monitoring System')
-    parser.add_argument('--generate', action='store_true',
-                        help='Vygeneruje nový HTML súbor a podpíše ho')
+    parser = argparse.ArgumentParser(description='File Integrity Monitoring System v3.0')
+    parser.add_argument('--update', action='store_true',
+                        help='Aktualizuje HTML súbor a podpíše ho')
     parser.add_argument('--check', action='store_true',
                         help='Skontroluje integritu súboru')
     parser.add_argument('--config', default='config.json',
@@ -519,16 +527,16 @@ def main():
     fim = FIMSystem(args.config)
 
     try:
-        if args.generate:
+        if args.update:
             fim.run_daily_update()
         elif args.check:
             result = fim.run_integrity_check()
             sys.exit(0 if result else 1)
         else:
             print("Použitie:")
-            print("  --generate  : Vygeneruje a podpíše nový HTML súbor")
-            print("  --check     : Skontroluje integritu súboru")
-            print("  --config    : Cesta ku konfiguračnému súboru (default: config.json)")
+            print("  --update  : Aktualizuje a podpíše HTML súbor")
+            print("  --check   : Skontroluje integritu súboru")
+            print("  --config  : Cesta ku konfiguračnému súboru")
     finally:
         fim.close()
 
