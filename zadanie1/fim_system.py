@@ -451,56 +451,40 @@ class FIMSystem:
         self.logger = logging.getLogger(__name__)
 
     def update_and_sign(self) -> str:
-        """Aktualizuje HTML a podpíše ho"""
-        self.logger.info("Spúšťam aktualizáciu HTML súboru...")
+            """Aktualizuje HTML a podpíše ho"""
+            self.logger.info("Spúšťam aktualizáciu HTML súboru...")
 
-        try:
-            # Always verify integrity before updating. Do NOT create a baseline
-            # during this check; if the check fails, abort the update to avoid
-            # overwriting a potentially tampered file.
-            html_file = self.config.html_file
-            ok = self._verify_integrity(create_baseline_if_missing=False)
-            if not ok:
-                self.logger.error("Aborting update: integrity check failed")
-                self.db.log_event(html_file, "UPDATE", "ABORTED", None, None,
-                                  "Aborted update because integrity check failed")
-                # send alert about attempted update while integrity is compromised
-                try:
-                    self.alert.send_alert("Update aborted - integrity issue",
-                                         f"Update aborted for {html_file} because integrity check failed.")
-                except Exception:
-                    self.logger.exception("Failed to send alert about aborted update")
-                raise RuntimeError("Integrity check failed - update aborted")
+            try:
+                # Vlož nový obsah do HTML
+                html_file = self.content_gen.inject_content_into_html(
+                    self.config.html_file,
+                    self.config.dynamic_div_id
+                )
+                self.logger.info(f"HTML súbor aktualizovaný: {html_file}")
 
-            # Vlož nový obsah do HTML
-            html_file = self.content_gen.inject_content_into_html(
-                self.config.html_file,
-                self.config.dynamic_div_id
-            )
-            self.logger.info(f"HTML súbor aktualizovaný: {html_file}")
+                # Načítaj obsah
+                with open(html_file, 'rb') as f:
+                    content = f.read()
 
-            # Načítaj obsah
-            with open(html_file, 'rb') as f:
-                content = f.read()
+                # Vypočítaj hash
+                file_hash = self.crypto.calculate_hash(content)
 
-            # Vypočítaj hash
-            file_hash = self.crypto.calculate_hash(content)
+                # Podpíš
+                signature = self.crypto.sign_data(content)
 
-            # Podpíš
-            signature = self.crypto.sign_data(content)
+                # Ulož baseline
+                self.db.save_baseline(html_file, file_hash, signature)
+                self.db.log_event(html_file, "UPDATE", "SUCCESS", None, file_hash,
+                                "Súbor aktualizovaný a podpísaný")
 
-            # Ulož baseline
-            self.db.save_baseline(html_file, file_hash, signature)
-            self.db.log_event(html_file, "UPDATE", "SUCCESS", None, file_hash,
-                              "Súbor aktualizovaný a podpísaný")
+                self.logger.info(f"Súbor podpísaný. Hash: {file_hash[:16]}...")
 
-            self.logger.info(f"Súbor podpísaný. Hash: {file_hash[:16]}...")
+                return html_file
+            except Exception as e:
+                self.logger.error(f"Chyba pri aktualizácii: {e}")
+                self.db.log_event(self.config.html_file, "UPDATE", "ERROR", None, None, str(e))
+                raise
 
-            return html_file
-        except Exception as e:
-            self.logger.error(f"Chyba pri aktualizácii: {e}")
-            self.db.log_event(self.config.html_file, "UPDATE", "ERROR", None, None, str(e))
-            raise
 
     def verify_integrity(self) -> bool:
         """Overí integritu súboru"""
