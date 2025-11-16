@@ -86,8 +86,13 @@ class Watcher:
         self.config_path = config_path
         self.config = load_config(config_path)
 
-        logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+        # Do NOT call logging.basicConfig here — that would configure the
+        # root logger and prevent `FIMSystem._setup_logging()` from adding
+        # the file handler. Leave logging configuration to FIMSystem so
+        # all components write to the same log file. Create a named
+        # logger for watcher and set level.
         self.logger = logging.getLogger("fim-watcher")
+        self.logger.setLevel(logging.INFO)
 
         self.stop_event = threading.Event()
         self.fim = FIMSystem(config_file=self.config_path)
