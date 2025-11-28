@@ -1,0 +1,17 @@
+{
+    "html_file": "../monitored_site/index.html",
+    "meniny_data": "../monitored_site/meniny.json",
+    "database": "fim.db",
+    "log_file": "fim.log",
+    "private_key": "private_key.pem",
+    "public_key": "public_key.pem",
+    "smtp_server": "smtp.gmail.com",
+    "smtp_port": 587,
+    "smtp_user": "your_email@gmail.com",
+    "smtp_password": "your_password",
+    "alert_email": "admin@example.com",
+    "dynamic_div_id": "dynamic-content",
+    "use_external_api": false,
+    "check_interval_seconds": 120,
+    "update_times": ["00:17", "00:18", "00:19"]
+}

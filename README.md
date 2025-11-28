@@ -1,1 +1,0 @@
-Nase skromne zadania na predmet softverova bezpecnost.
