@@ -42,9 +42,6 @@ DEFAULT_CONFIG = {
     "check_interval_seconds": 300,
     "update_times": ["03:00"],
     "config_file": "config.json",
-    # Run a full update when the watcher starts (default: True)
-    "run_update_on_start": True
-    ,
     # Optional file paths or directories to watch for changes. If set and
     # watchdog is installed, the watcher will trigger a full update when one
     # of these paths is modified.
@@ -101,9 +98,6 @@ class Watcher:
         # normalize times to strings 'HH:MM'
         self.update_times: List[str] = [t.strip() for t in self.config.get("update_times", ["03:00"]) if t and isinstance(t, str)]
 
-        # Should we perform a full update immediately on start?
-        self.run_update_on_start = bool(self.config.get("run_update_on_start", True))
-
         # track last update date for each update_time to avoid duplicates
         self.last_update_dates = {t: None for t in self.update_times}
 
@@ -119,14 +113,22 @@ class Watcher:
     def start(self):
         self.logger.info("Starting watcher: checks every %s seconds, updates at %s", self.check_interval, self.update_times)
 
-        # If requested, run a full update immediately (create baseline/hash)
-        if self.run_update_on_start:
-            try:
-                self.logger.info("run_update_on_start enabled — running initial update...")
-                self.fim.run_daily_update()
-                self.logger.info("Initial update finished")
-            except Exception:
-                self.logger.exception("Initial update failed")
+        # Check if baseline exists, if not create it (without modifying content)
+        try:
+            baseline = self.fim.db.get_baseline(self.fim.config.html_file)
+            if not baseline:
+                self.logger.info("No baseline found - creating initial baseline from existing file...")
+                self.fim.create_initial_baseline()
+                self.logger.info("Initial baseline created successfully")
+            else:
+                self.logger.info("Baseline exists - verifying integrity...")
+                ok = self.fim.run_integrity_check()
+                if ok:
+                    self.logger.info("Initial integrity check: OK")
+                else:
+                    self.logger.warning("Initial integrity check: FAILED")
+        except Exception:
+            self.logger.exception("Error during initialization")
 
         # start periodic check thread
         self.check_thread = threading.Thread(target=self._run_checks_loop, name="check-loop", daemon=True)
@@ -210,14 +212,58 @@ class Watcher:
                     last = self.last_update_dates.get(t)
                     if last != date.today():
                         try:
-                            self.logger.info("Scheduled update time reached (%s). Running update...", t)
-                            self.fim.run_daily_update()
-                            self.last_update_dates[t] = date.today()
-                            self.logger.info("Update completed for %s", t)
-                        except Exception:
-                            self.logger.exception("Error during scheduled update")
+                            self.logger.info("Scheduled update time reached (%s). Checking integrity before update...",
+                                             t)
+
+                            # Perform integrity check before updating
+                            integrity_ok = self.fim.run_integrity_check()
+
+                            if integrity_ok:
+                                self.logger.info("Integrity check OK. Proceeding with update...")
+                                self.fim.run_daily_update()
+                                self.last_update_dates[t] = date.today()
+                                self.logger.info("Update completed for %s", t)
+                            else:
+                                self.logger.error("❌ INTEGRITY CHECK FAILED: Update aborted!")
+                                self.logger.error(
+                                    "❌ File must be restored from backup or manually fixed before update can proceed!")
+                                # Still mark as updated today to avoid repeated attempts
+                                self.last_update_dates[t] = date.today()
+
+                        except Exception as e:
+                            # Import SecurityError from fim_system
+                            from fim_system import SecurityError
+                            if isinstance(e, SecurityError):
+                                self.logger.error(
+                                    "❌ BEZPEČNOSTNÁ CHYBA: Aktualizácia zablokovaná kvôli kompromitovanému súboru!")
+                                self.logger.error("❌ Súbor musí byť obnovený zo zálohy alebo manuálne opravený!")
+                                # Nepokúšaj sa o ďalšie update dnes
+                                self.last_update_dates[t] = date.today()
+                            else:
+                                self.logger.exception("Error during scheduled update")
+
             # sleep until next minute (but wake earlier if stopped)
             for _ in range(60):
+                if self.stop_event.is_set():
+                    return
+                time.sleep(1)
+
+    # Upravená metóda pre kontrolu integrity v pravidelných intervaloch
+    def _run_checks_loop(self):
+        while not self.stop_event.is_set():
+            try:
+                self.logger.info("Running scheduled integrity check...")
+                ok = self.fim.run_integrity_check()
+                if ok:
+                    self.logger.info("Integrity check result: OK")
+                else:
+                    self.logger.error("❌ INTEGRITY CHECK RESULT: FAILED")
+                    self.logger.error("❌ File integrity has been compromised!")
+            except Exception as e:
+                self.logger.exception("Error during integrity check: %s", e)
+
+            # wait with early exit
+            for _ in range(int(self.check_interval)):
                 if self.stop_event.is_set():
                     return
                 time.sleep(1)

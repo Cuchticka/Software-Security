@@ -13,16 +13,24 @@ import sqlite3
 import logging
 import smtplib
 import re
+import threading
 from datetime import datetime
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from typing import Dict, Optional, Tuple
-import threading
-import urllib.request
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa, padding
 from cryptography.hazmat.backends import default_backend
+
+
+class SecurityError(Exception):
+    """Výnimka pre bezpečnostné porušenia"""
+    def __init__(self, message, hash_old=None, hash_new=None):
+        self.message = message
+        self.hash_old = hash_old
+        self.hash_new = hash_new
+        super().__init__(self.message)
 
 
 class Config:
@@ -268,54 +276,17 @@ class HTMLContentGenerator:
         meniny = self.get_meniny_for_date(now)
 
         if self.use_external_api:
-            # Try to fetch the name server-side from the embed URL. This will
-            # attempt a plain HTTP GET and a simple regex extraction. If the
-            # widget requires client-side JS to render the name, this may fail
-            # and return an empty string.
-            name = self.fetch_meniny_name_from_embed()
-            # If we got nothing, leave the field empty (client may fill it),
-            # otherwise insert the extracted name directly.
             dynamic_content = f'''        <div class="date">{date_str}</div>
         <div class="meniny-label">Meniny má:</div>
-        <div class="meniny-name">{name}</div>'''
+        <div class="meniny-name">
+            <script src="https://calendar.zoznam.sk/embed1/sk/sk/" type="text/javascript"></script>
+        </div>'''
         else:
             dynamic_content = f'''        <div class="date">{date_str}</div>
         <div class="meniny-label">Meniny má:</div>
         <div class="meniny-name">{meniny}</div>'''
 
         return dynamic_content
-
-    def fetch_meniny_name_from_embed(self) -> str:
-        """Attempt to fetch the meniny name from the external embed URL.
-
-        This performs a simple HTTP GET and searches the response HTML for an
-        element with class `calwid_name1` or id `calwid_name1`. If the embed
-        requires client-side rendering (JS) this may return an empty string.
-        """
-        url = "https://calendar.zoznam.sk/embed1/sk/sk/"
-        try:
-            with urllib.request.urlopen(url, timeout=5) as resp:
-                html = resp.read().decode('utf-8', errors='ignore')
-
-            # Try class-based match first
-            m = re.search(r'class=["\']calwid_name1["\'][^>]*>([^<]+)<', html)
-            if m:
-                return m.group(1).strip()
-
-            # Try id-based match
-            m = re.search(r'id=["\']calwid_name1["\'][^>]*>([^<]+)<', html)
-            if m:
-                return m.group(1).strip()
-
-            # Try a looser search for the token calwid_name1 followed by text
-            m = re.search(r'calwid_name1[^>]*>\s*([^<\n]+)', html)
-            if m:
-                return m.group(1).strip()
-        except Exception:
-            # Network or parsing error — return empty and let the caller decide
-            return ""
-
-        return ""
 
     def inject_content_into_html(self, html_file: str, div_id: str) -> str:
         """Vloží dynamický obsah do existujúceho HTML súboru"""
@@ -451,73 +422,57 @@ class FIMSystem:
         self.logger = logging.getLogger(__name__)
 
     def update_and_sign(self) -> str:
-            """Aktualizuje HTML a podpíše ho"""
-            self.logger.info("Spúšťam aktualizáciu HTML súboru...")
+        """Aktualizuje HTML a podpíše ho"""
+        self.logger.info("Spúšťam aktualizáciu HTML súboru...")
 
-            try:
-                # Vlož nový obsah do HTML
-                html_file = self.content_gen.inject_content_into_html(
-                    self.config.html_file,
-                    self.config.dynamic_div_id
-                )
-                self.logger.info(f"HTML súbor aktualizovaný: {html_file}")
+        try:
+            # Vlož nový obsah do HTML
+            html_file = self.content_gen.inject_content_into_html(
+                self.config.html_file,
+                self.config.dynamic_div_id
+            )
+            self.logger.info(f"HTML súbor aktualizovaný: {html_file}")
 
-                # Načítaj obsah
-                with open(html_file, 'rb') as f:
-                    content = f.read()
+            # Načítaj obsah
+            with open(html_file, 'rb') as f:
+                content = f.read()
 
-                # Vypočítaj hash
-                file_hash = self.crypto.calculate_hash(content)
+            # Vypočítaj hash
+            file_hash = self.crypto.calculate_hash(content)
 
-                # Podpíš
-                signature = self.crypto.sign_data(content)
+            # Podpíš
+            signature = self.crypto.sign_data(content)
 
-                # Ulož baseline
-                self.db.save_baseline(html_file, file_hash, signature)
-                self.db.log_event(html_file, "UPDATE", "SUCCESS", None, file_hash,
-                                "Súbor aktualizovaný a podpísaný")
+            # Ulož baseline
+            self.db.save_baseline(html_file, file_hash, signature)
+            self.db.log_event(html_file, "UPDATE", "SUCCESS", None, file_hash,
+                              "Súbor aktualizovaný a podpísaný")
 
-                self.logger.info(f"Súbor podpísaný. Hash: {file_hash[:16]}...")
+            self.logger.info(f"Súbor podpísaný. Hash: {file_hash[:16]}...")
 
-                return html_file
-            except Exception as e:
-                self.logger.error(f"Chyba pri aktualizácii: {e}")
-                self.db.log_event(self.config.html_file, "UPDATE", "ERROR", None, None, str(e))
-                raise
-
+            return html_file
+        except Exception as e:
+            self.logger.error(f"Chyba pri aktualizácii: {e}")
+            self.db.log_event(self.config.html_file, "UPDATE", "ERROR", None, None, str(e))
+            raise
 
     def verify_integrity(self) -> bool:
         """Overí integritu súboru"""
-        return self._verify_integrity(create_baseline_if_missing=True)
-
-    def _verify_integrity(self, create_baseline_if_missing: bool = True) -> bool:
-        """Internal integrity check. If create_baseline_if_missing is True,
-        a missing baseline will cause an automatic baseline creation via
-        update_and_sign(). If False, the check will fail when baseline is
-        missing (useful to prevent accidental baseline creation before an
-        update)."""
         self.logger.info("Spúšťam kontrolu integrity...")
-
         html_file = self.config.html_file
 
         if not os.path.exists(html_file):
-            self.logger.error(f"Súbor {html_file} neexistuje!")
-            self.db.log_event(html_file, "CHECK", "ERROR", None, None,
-                              "Súbor neexistuje")
-            return False
+            error_msg = f"Súbor {html_file} neexistuje!"
+            self.logger.error(error_msg)
+            self.db.log_event(html_file, "CHECK", "ERROR", None, None, "Súbor neexistuje")
+            raise SecurityError(error_msg)
 
         # Načítaj baseline
         baseline = self.db.get_baseline(html_file)
         if not baseline:
-            if create_baseline_if_missing:
-                self.logger.warning("Baseline neexistuje. Vytváram nový...")
-                self.update_and_sign()
-                return True
-            else:
-                self.logger.error("Baseline neexistuje. Kontrola zlyhala (baseline missing)")
-                self.db.log_event(html_file, "CHECK", "ERROR", None, None,
-                                  "Baseline neexistuje")
-                return False
+            self.logger.warning("Baseline neexistuje. Vytváram nový...")
+            self.update_and_sign()
+            return True
 
         baseline_hash, baseline_signature = baseline
 
@@ -537,7 +492,8 @@ class FIMSystem:
                                   "Autorizovaná zmena (platný podpis)")
                 return True
             else:
-                self.logger.error("NEAUTORIZOVANÁ ZMENA SÚBORU DETEKOVANÁ!")
+                error_msg = "NEAUTORIZOVANÁ ZMENA SÚBORU DETEKOVANÁ!"
+                self.logger.error(error_msg)
                 self.db.log_event(html_file, "CHECK", "CHANGED_UNAUTHORIZED",
                                   baseline_hash, current_hash,
                                   "Neautorizovaná zmena (neplatný podpis)")
@@ -551,18 +507,93 @@ class FIMSystem:
                     f"Podpis súboru je neplatný!"
                 )
 
-                return False
+                # Vyhoď výnimku, aby sa zastavila aktualizácia
+                raise SecurityError(
+                    "Neautorizovaná zmena súboru detekovaná",
+                    baseline_hash,
+                    current_hash
+                )
         else:
             self.logger.info("Integrita súboru OK")
-            self.db.log_event(html_file, "CHECK", "OK", baseline_hash, current_hash,
+            self.db.log_event(html_file, "CHECK", "OK",
+                              baseline_hash, current_hash,
                               "Integrita v poriadku")
             return True
+
+    def create_initial_baseline(self) -> str:
+        """Vytvorí prvotný baseline bez zmeny obsahu súboru
+
+        Používa sa pri prvom spustení - len podpíše existujúci súbor
+        bez generovania nového obsahu.
+        """
+        import fcntl
+
+        self.logger.info("Vytváram prvotný baseline...")
+        html_file = self.config.html_file
+
+        if not os.path.exists(html_file):
+            raise FileNotFoundError(f"HTML súbor {html_file} neexistuje! Vytvorte ho najprv.")
+
+        try:
+            with open(html_file, 'r+b') as f:
+                # Získaj exkluzívny zámok
+                try:
+                    fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+                except Exception as e:
+                    self.logger.error(f"Nepodarilo sa získať zámok: {e}")
+                    raise
+
+                try:
+                    # Prečítaj existujúci obsah (BEZ ZMENY)
+                    f.seek(0)
+                    current_content = f.read()
+
+                    # Vypočítaj hash
+                    file_hash = self.crypto.calculate_hash(current_content)
+
+                    # Podpíš
+                    signature = self.crypto.sign_data(current_content)
+
+                    # Ulož baseline
+                    self.db.save_baseline(html_file, file_hash, signature)
+                    self.db.log_event(html_file, "BASELINE_CREATED", "SUCCESS",
+                                      None, file_hash,
+                                      "Prvotný baseline vytvorený")
+
+                    self.logger.info(f"Baseline vytvorený. Hash: {file_hash[:16]}...")
+
+                    return html_file
+
+                finally:
+                    fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+
+        except Exception as e:
+            self.logger.error(f"Chyba pri vytváraní baseline: {e}")
+            self.db.log_event(html_file, "BASELINE_CREATED", "ERROR", None, None, str(e))
+            raise
 
     def run_daily_update(self):
         """Denná aktualizácia - aktualizuje obsah"""
         self.logger.info("=== DENNÁ AKTUALIZÁCIA ===")
-        self.update_and_sign()
-        self.logger.info("=== AKTUALIZÁCIA DOKONČENÁ ===")
+
+        try:
+            # Explicitná kontrola integrity pred aktualizáciou
+            integrity_ok = self.verify_integrity()
+
+            if integrity_ok:
+                self.update_and_sign()
+                self.logger.info("=== AKTUALIZÁCIA DOKONČENÁ ===")
+            else:
+                # Tento kód by sa nikdy nemal vykonať, pretože verify_integrity()
+                # vyhodí výnimku v prípade problému, ale pre istotu:
+                self.logger.error("=== AKTUALIZÁCIA ZRUŠENÁ - ZLYHANIE INTEGRITY ===")
+
+        except SecurityError as e:
+            self.logger.error(f"=== AKTUALIZÁCIA ZRUŠENÁ - BEZPEČNOSTNÝ PROBLÉM: {e.message} ===")
+            raise  # Znovu vyhodenie výnimky, aby ju zachytil watcher
+        except Exception as e:
+            self.logger.error(f"=== AKTUALIZÁCIA ZLYHALA: {str(e)} ===")
+            raise
 
     def run_integrity_check(self):
         """Spustí kontrolu integrity"""

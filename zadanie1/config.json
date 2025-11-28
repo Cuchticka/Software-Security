@@ -11,5 +11,7 @@
     "alert_email": "admin@example.com",
     "meniny_data": "meniny.json",
     "dynamic_div_id": "dynamic-content",
-    "use_external_api": true
+    "use_external_api": false,
+    "check_interval_seconds": 120,
+    "update_times": ["22:46", "22:47", "22:48"]
 }
