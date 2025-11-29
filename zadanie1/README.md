@@ -141,7 +141,7 @@ python3 -c "from fim_core import FIMSystem; fim = FIMSystem('config.json'); prin
 python3 -c "from fim_core import FIMSystem; fim = FIMSystem('config.json'); fim.run_daily_update()"
 ```
 
-#### Spustenie watchdog démona
+#### Spustenie watchdog daemonu
 
 ```bash
 python3 watcher.py
@@ -167,7 +167,7 @@ Watcher poskytuje tri typy monitorovania:
 - Pravidelne kontroluje integritu (podľa `check_interval_seconds`)
 - V čase definovanom v `update_times` vykoná plánovanú aktualizáciu (alebo o polnoci pri využití API)
 - Pred každou aktualizáciou overí integritu
-- Ak integrita zlyhá, aktualizácia sa neprevede
+- Ak integrita zlyhá, aktualizácia sa nevykoná a je zaznamenaná chyba
 
 ## Konfigurácia
 
