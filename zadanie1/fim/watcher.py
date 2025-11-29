@@ -70,17 +70,28 @@ class Watcher:
 
     def _setup_logging(self):
         """Setup watcher-specific logger"""
+        with open(self.config_path, 'r', encoding='utf-8') as f:
+            config = json.load(f)
+
         self.logger = logging.getLogger("fim-watcher")
         self.logger.setLevel(logging.INFO)
 
-        # Add handler only if not already present
+        # add handlers only if not already present
         if not self.logger.handlers:
-            handler = logging.StreamHandler()
-            handler.setFormatter(logging.Formatter(
+            # Console handler
+            console_handler = logging.StreamHandler()
+            console_handler.setFormatter(logging.Formatter(
                 '%(asctime)s [%(levelname)s] %(message)s',
                 datefmt='%Y-%m-%d %H:%M:%S'
             ))
-            self.logger.addHandler(handler)
+            self.logger.addHandler(console_handler)
+
+            # File handler
+            file_handler = logging.FileHandler(config.get("log_file", "fim.log"), encoding='utf-8')
+            file_handler.setFormatter(logging.Formatter(
+                '%(asctime)s [%(levelname)s] %(message)s',
+                datefmt='%Y-%m-%d %H:%M:%S'
+            ))
 
     def start(self):
         """Start watcher with all monitoring threads"""
