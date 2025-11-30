@@ -92,6 +92,7 @@ class Watcher:
                 '%(asctime)s [%(levelname)s] %(message)s',
                 datefmt='%Y-%m-%d %H:%M:%S'
             ))
+            self.logger.addHandler(file_handler)
 
     def start(self):
         """Start watcher with all monitoring threads"""
