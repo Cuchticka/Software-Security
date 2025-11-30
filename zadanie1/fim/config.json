@@ -13,5 +13,7 @@
     "dynamic_div_id": "dynamic-content",
     "use_external_api": false,
     "check_interval_seconds": 120,
-    "update_times": ["00:17", "00:18", "00:19"]
+    "update_times": ["15:13", "00:18", "00:19"],
+
+    "watch_paths": ["../monitored_site/index.html", "../monitored_site/meniny.json"]
 }

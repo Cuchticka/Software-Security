@@ -66,7 +66,7 @@ class Watcher:
 
         # Watch paths (optional)
         self.watch_paths = [p for p in config.get("watch_paths", []) if p]
-        self.watch_debounce_seconds = float(config.get("watch_debounce_seconds", 2))
+        self.watch_debounce_seconds =  2
 
     def _setup_logging(self):
         """Setup watcher-specific logger"""
