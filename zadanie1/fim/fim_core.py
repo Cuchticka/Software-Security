@@ -1,4 +1,5 @@
 import json
+import fcntl
 from pathlib import Path
 
 from utils.crypto_utils import ensure_keys, sha256, sign_data, verify_signature
@@ -27,19 +28,51 @@ class FIMSystem:
 
     def run_daily_update(self):
         """Daily update with integrity check first."""
-        try:
-            integrity_ok = self.verify_integrity()
-            if integrity_ok:
-                self.update_html()
-            else:
-                # integrity failed -> do not update
-                pass
-        except Exception:
-            raise
+
+        html_path = Path(self.config["html_file"])
+
+        with open(html_path, 'r+b') as f:
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+            try:
+                # read current content for integrity check
+                content = f.read()
+                current_hash = sha256(content)
+                baseline = load_baseline(self.db, str(html_path))
+
+                if not baseline:
+                    log_event(self.db, str(html_path), "verify", "missing_baseline")
+                    return
+
+                old_hash, signature = baseline
+
+                # verify integrity
+                if old_hash != current_hash or not verify_signature(self.public_key, old_hash.encode(), signature):
+                    log_event(self.db, str(html_path), "verify", "modified", old_hash, current_hash)
+                    return
+
+                log_event(self.db, str(html_path), "verify", "ok")
+
+                # update HTML
+                html = content.decode("utf-8")
+                new_block = generate_dynamic_html(self.meniny_data)
+                updated_html = inject_dynamic_html(html, self.config["dynamic_div_id"], new_block)
+
+                # write updated content
+                f.seek(0)
+                f.write(updated_html.encode("utf-8"))
+                f.truncate()
+
+                # update baseline
+                new_hash = sha256(updated_html.encode("utf-8"))
+                signature = sign_data(self.private_key, new_hash.encode("utf-8"))
+                save_baseline(self.db, str(html_path), new_hash, signature)
+                log_event(self.db, str(html_path), "update", "ok")
+
+            finally:
+                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
 
     def create_initial_baseline(self):
         """Create initial baseline with file locking."""
-        import fcntl
 
         html_path = Path(self.config["html_file"])
 
@@ -48,7 +81,7 @@ class FIMSystem:
 
         try:
             with open(html_path, 'r+b') as f:
-                fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+                fcntl.flock(f.fileno(), fcntl.LOCK_EX) # exclusive lock
                 try:
                     content = f.read()
                     file_hash = sha256(content)
@@ -59,7 +92,7 @@ class FIMSystem:
 
                     return str(html_path)
                 finally:
-                    fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+                    fcntl.flock(f.fileno(), fcntl.LOCK_UN) # release lock
         except Exception as e:
             log_event(self.db, str(html_path), "baseline_created", "error")
             raise
