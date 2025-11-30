@@ -65,7 +65,12 @@ class Watcher:
         self.update_times = [t.strip() for t in update_times if t]
 
         # Watch paths (optional)
-        self.watch_paths = config.get("html_file", [])
+        # Accept a single string for html_file and ensure watch_paths is a list
+        _wp = config.get("html_file", [])
+        if isinstance(_wp, str):
+            self.watch_paths = [_wp]
+        else:
+            self.watch_paths = _wp or []
         self.watch_debounce_seconds =  2
 
     def _setup_logging(self):

@@ -1,6 +1,6 @@
 {
     "html_file": "../monitored_site/index.html",
-    "meniny_data": "../monitored_site/meniny.json",
+    "meniny_data": "../fim/meniny.json",
     "database": "fim.db",
     "log_file": "fim.log",
     "private_key": "private_key.pem",
@@ -13,7 +13,5 @@
     "dynamic_div_id": "dynamic-content",
     "use_external_api": false,
     "check_interval_seconds": 120,
-    "update_times": ["15:13", "00:18", "00:19"],
-
-    "watch_paths": ["../monitored_site/index.html", "../monitored_site/meniny.json"]
+    "update_times": ["15:13", "00:18", "00:19"]
 }
