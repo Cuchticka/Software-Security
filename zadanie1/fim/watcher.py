@@ -6,11 +6,15 @@ import signal
 import sys
 import threading
 import time
+import smtplib
+import ssl
+from email.message import EmailMessage
 from datetime import datetime, date
 from pathlib import Path
 from typing import List
 
 from fim_core import FIMSystem
+from utils.alerts import AlertManager
 
 try:
     from watchdog.observers import Observer
@@ -49,6 +53,8 @@ class Watcher:
         self._polling_thread = None
         self._watched_mtimes = {}
         self._last_watch_run = {}
+        # alert manager handles email / phone logging policy — instantiate with FIM config + logger
+        self.alert = AlertManager(self.fim.config, self.logger)
 
     def _load_watcher_config(self):
         """Load watcher-specific configuration from config.json"""
@@ -159,6 +165,9 @@ class Watcher:
                 self.logger.info("Running scheduled integrity check...")
                 ok = self.fim.run_integrity_check()
                 self.logger.info("Integrity check result: %s", "OK" if ok else "FAIL")
+                # delegate alerting to AlertManager
+                if self.alert:
+                    self.alert.handle_result(ok)
             except Exception as e:
                 self.logger.exception("Error during integrity check: %s", e)
 
@@ -323,6 +332,9 @@ class Watcher:
             self.logger.info("File change detected (%s) - running integrity check...", path)
             ok = self.fim.run_integrity_check()
             self.logger.info("Integrity check after file change: %s", "OK" if ok else "FAIL")
+            # delegate alerting to AlertManager
+            if self.alert:
+                self.alert.handle_result(ok)
         except Exception as e:
             self.logger.exception("Error checking integrity after file change: %s", e)
 
