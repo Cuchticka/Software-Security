@@ -1,0 +1,24 @@
+# Pravidlá pre watermarking - transformácie
+# Formát: popis : regex_vyhľadávanie : nahradenie_pre_0 : nahradenie_pre_1
+
+Medzery pri priradení : (\w+)\s*=\s*(\w+) : \1 = \2 : \1=\2
+
+Typ úvodzoviek : (["'])([^"']*)\1 : '\2' : "\2"
+
+Zátvorky okolo výrazov : (\w+\s*[\+\-\*\/]\s*\w+) : \1 : (\1)
+
+Názvy premenných temp/tmp : \btemp\b : temp : tmp
+
+Zbytočný príkaz pass : (def \w+.*:\s*\n\s*)(?!(return|pass)) : \1 : \1    pass
+
+Formát čísel : \b(\d+)\b : \1 : 0x{:X}
+
+Komentáre za príkazom : (.*)\s*#\s*(.*) : \1 # \2 : # \2\n\1
+
+Zátvorky v podmienkach while : while (\w+): : while \1: : while(\1):
+
+Medzery okolo operátorov porovnania : (\w+)\s*([<>!=]+)\s*(\w+) : \1 \2 \3 : \1\2\3
+
+Zátvorky pri vytváraní n-tice : \b(\w+),\s*(\w+)\b : \1, \2 : (\1, \2)
+
+Formát príkazu return : return (\w+) : return \1 : return(\1)
