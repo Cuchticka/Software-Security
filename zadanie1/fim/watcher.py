@@ -6,11 +6,15 @@ import signal
 import sys
 import threading
 import time
+import smtplib
+import ssl
+from email.message import EmailMessage
 from datetime import datetime, date
 from pathlib import Path
 from typing import List
 
 from fim_core import FIMSystem
+from utils.alerts import AlertManager
 
 try:
     from watchdog.observers import Observer
@@ -49,6 +53,8 @@ class Watcher:
         self._polling_thread = None
         self._watched_mtimes = {}
         self._last_watch_run = {}
+        # alert manager handles email / phone logging policy — instantiate with FIM config + logger
+        self.alert = AlertManager(self.fim.config, self.logger)
 
     def _load_watcher_config(self):
         """Load watcher-specific configuration from config.json"""
@@ -65,22 +71,39 @@ class Watcher:
         self.update_times = [t.strip() for t in update_times if t]
 
         # Watch paths (optional)
-        self.watch_paths = [p for p in config.get("watch_paths", []) if p]
-        self.watch_debounce_seconds = float(config.get("watch_debounce_seconds", 2))
+        # Accept a single string for html_file and ensure watch_paths is a list
+        _wp = config.get("html_file", [])
+        if isinstance(_wp, str):
+            self.watch_paths = [_wp]
+        else:
+            self.watch_paths = _wp or []
+        self.watch_debounce_seconds =  2
 
     def _setup_logging(self):
         """Setup watcher-specific logger"""
+        with open(self.config_path, 'r', encoding='utf-8') as f:
+            config = json.load(f)
+
         self.logger = logging.getLogger("fim-watcher")
         self.logger.setLevel(logging.INFO)
 
-        # Add handler only if not already present
+        # add handlers only if not already present
         if not self.logger.handlers:
-            handler = logging.StreamHandler()
-            handler.setFormatter(logging.Formatter(
+            # Console handler
+            console_handler = logging.StreamHandler()
+            console_handler.setFormatter(logging.Formatter(
                 '%(asctime)s [%(levelname)s] %(message)s',
                 datefmt='%Y-%m-%d %H:%M:%S'
             ))
-            self.logger.addHandler(handler)
+            self.logger.addHandler(console_handler)
+
+            # File handler
+            file_handler = logging.FileHandler(config.get("log_file", "fim.log"), encoding='utf-8')
+            file_handler.setFormatter(logging.Formatter(
+                '%(asctime)s [%(levelname)s] %(message)s',
+                datefmt='%Y-%m-%d %H:%M:%S'
+            ))
+            self.logger.addHandler(file_handler)
 
     def start(self):
         """Start watcher with all monitoring threads"""
@@ -142,6 +165,9 @@ class Watcher:
                 self.logger.info("Running scheduled integrity check...")
                 ok = self.fim.run_integrity_check()
                 self.logger.info("Integrity check result: %s", "OK" if ok else "FAIL")
+                # delegate alerting to AlertManager
+                if self.alert:
+                    self.alert.handle_result(ok)
             except Exception as e:
                 self.logger.exception("Error during integrity check: %s", e)
 
@@ -306,6 +332,9 @@ class Watcher:
             self.logger.info("File change detected (%s) - running integrity check...", path)
             ok = self.fim.run_integrity_check()
             self.logger.info("Integrity check after file change: %s", "OK" if ok else "FAIL")
+            # delegate alerting to AlertManager
+            if self.alert:
+                self.alert.handle_result(ok)
         except Exception as e:
             self.logger.exception("Error checking integrity after file change: %s", e)
 
