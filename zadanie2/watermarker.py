@@ -75,31 +75,30 @@ def apply_transformation(source_code, transformation, bit):
                 return re.sub(pattern, hex_replace, source_code)
         
         elif 'Typ úvodzoviek' in description:
-            if bit == 0:
-                def to_single_quotes(match):
-                    content = match.group(2)  
-                    if match.group(1) == '"':
-                        content = content.replace("'", '"')
-                        return "'" + content + "'"
-                    elif match.group(1) == "'":
-                        content = content.replace('"', "'")
-                        return "'" + content + "'"
+            pattern = r"""(['\"])(?:(?!\1).|\\.)*?\1"""
+            
+            def replacer(match):
+                outer = match.group(1)  
+                inner_content = match.group(0)[1:-1]  
+                new_outer = "'" if bit == 0 else '"'  
+                
+                if outer == new_outer:
+                    # Ak už máme správny typ vonkajších úvodzoviek
                     return match.group(0)
                 
-                return re.sub(r'(["\'])([^\1]*?)\1', to_single_quotes, source_code)
-            else:
-                def to_double_quotes(match):
-                    content = match.group(2)  
-                    if match.group(1) == "'":
-                        content = content.replace('"', "'")
-                        return '"' + content + '"'
-                    elif match.group(1) == '"':
-                        content = content.replace("'", '"')
-                        return '"' + content + '"'
-                    return match.group(0)
+                new_content = inner_content
                 
-                return re.sub(r'(["\'])([^\1]*?)\1', to_double_quotes, source_code)
-        
+                if bit == 0:  
+                    new_content = re.sub(r'\\"', '"', new_content)
+                    new_content = re.sub(r"(?<!\\)'", r"\'", new_content)
+                else:  
+                    new_content = re.sub(r"\\'", "'", new_content)
+                    new_content = re.sub(r'(?<!\\)"', r'\"', new_content)
+                
+                return new_outer + new_content + new_outer
+            
+            return re.sub(pattern, replacer, source_code)
+
         elif 'Medzery pri priradení' in description:
             if bit == 0:
                 return re.sub(pattern, r'\1 = \2', source_code)
@@ -176,6 +175,8 @@ def apply_transformation(source_code, transformation, bit):
     
     except Exception as e:
         print(f"  Chyba pri aplikovaní transformácie '{description}': {e}")
+        import traceback
+        traceback.print_exc()
         return source_code
 
 
