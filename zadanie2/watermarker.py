@@ -1,4 +1,5 @@
 import re
+import utils.transformations as transformations
 
 alternatives = {
     '1' : 'Alternativa 1',
