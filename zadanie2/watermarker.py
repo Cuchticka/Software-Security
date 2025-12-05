@@ -5,7 +5,7 @@ alternatives = {
     '1' : 'Alternativa 1',
     '2' : 'Pridanie alebo odstránenie medzier okolo operátora priradenia',
     '3' : 'Medzery v argumentoch funkcie',
-    '4' : 'Alternativa 4',
+    '4' : 'Alternatívny zápis boolean hodnoty',
     '5' : 'Alternativa 5',
     '6' : 'Alternativa 6',
     '7' : 'Alternativa 7',
@@ -68,8 +68,7 @@ def parsing_alternatives(curr_alt, bit, source_code):
             return transformations.Transformations.spaces_in_function_args(bit, source_code)
         case '4':
             print("Vykonavam alternatívu 4 ...")
-            # Volanie funkcie na vykonanie alternatívy 4 s príslušným bitom
-            return source_code
+            return transformations.Transformations.boolean_alternative(bit, source_code)
         case '5':
             print("Vykonavam alternatívu 5 ...")
             # Volanie funkcie na vykonanie alternatívy 5 s príslušným bitom
