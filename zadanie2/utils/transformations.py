@@ -3,13 +3,18 @@ import re
 class Transformations:
 
     def spaces_in_assign(bit, source_code):
-        ''' Pridanie alebo odstránenie medzier okolo operátora priradenia '''
+        ''' Pridanie alebo odstránenie medzier okolo operátora priradenia (=, +=, -=, *=, /=)
+            Nepridáva/neodstraňuje medzery v porovnávacích operátoroch (==, !=, <=, >=)
+        '''
         if bit == '1':
             print("Pridávam medzery okolo operátora priradenia...")
-            return re.sub(r'(\S)=(\S)', r'\1 = \2', source_code)
+            # Don't match if = is part of ==, !=, <=, >=
+            return re.sub(r'(\S)(?<![=!<>])\s*([\+\-\*\/]?=)(?!=)\s*(?=\S)', r'\1 \2 ', source_code)
+
         else:
             print("Odstraňujem medzery okolo operátora priradenia...")
-            return re.sub(r'(\S) = (\S)', r'\1=\2', source_code)
+            # Don't match if = is part of ==, !=, <=, >=
+            return re.sub(r'(\S)(?<![=!<>])\s*([\+\-\*\/]?=)(?!=)\s*(?=\S)', r'\1\2', source_code)
 
     def spaces_in_function_args(bit, source_code):
         ''' Pridanie alebo odstránenie medzier okolo argumentov funkcií '''
