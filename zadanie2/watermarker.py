@@ -6,9 +6,9 @@ alternatives = {
     '2' : 'Pridanie alebo odstránenie medzier okolo operátora priradenia',
     '3' : 'Alternativa 3',
     '4' : 'Alternativa 4',
-    '5' : 'Alternativa 5',
+    '5' : 'Logicky ekvivalentné podmienky',
     '6' : 'Redundantný ternárny zápis',
-    '7' : 'Alternativa 7',
+    '7' : 'Alternatívne výrazy pre dĺžku',
     '8' : 'Alternativa 8',
     '9' : 'Alternativa 9',
     '10' : 'Alternativa 10',
@@ -73,14 +73,13 @@ def parsing_alternatives(curr_alt, bit, source_code):
         case '5':
             print("Vykonavam alternatívu 5 ...")
             # Volanie funkcie na vykonanie alternatívy 5 s príslušným bitom
-            return source_code
+            return transformations.Transformations.logical_conditions(bit, source_code)
         case '6':
             print("Vykonavam alternatívu 6 ...")
             return transformations.Transformations.redundant_ternary(bit, source_code)
         case '7':
             print("Vykonavam alternatívu 7 ...")
-            # Volanie funkcie na vykonanie alternatívy 7 s príslušným bitom
-            return source_code
+            return transformations.Transformations.length_expression(bit, source_code)
         case '8':
             print("Vykonavam alternatívu 8 ...")
             # Volanie funkcie na vykonanie alternatívy 8 s príslušným bitom
