@@ -3,7 +3,7 @@
 
 Medzery pri priradení : (\w+)\s*=\s*(\w+) : \1 = \2 : \1=\2
 
-Typ úvodzoviek : (["'])([^"']*)\1 : '\2' : "\2"
+Typ úvodzoviek : (['\"])(?:(?!\1).|\\.)*?\1 : '\2' : "\2"
 
 Zátvorky okolo výrazov : (\w+\s*[\+\-\*\/]\s*\w+) : \1 : (\1)
 
