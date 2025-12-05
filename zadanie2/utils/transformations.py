@@ -122,7 +122,7 @@ class Transformations:
 
         return re.sub(pattern, replacer, source_code)
 
-@staticmethod
+    @staticmethod
     def logical_conditions(bit, source_code):
         if bit == '1':
             print("Konvertujem podmienky na negovaný tvar...")
