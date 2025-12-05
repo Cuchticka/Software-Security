@@ -40,3 +40,34 @@ class Transformations:
             source_code = re.sub(r'\bnot\s+True\b', 'False', source_code)
 
             return source_code
+
+    def quote_type(bit, source_code):
+        """
+        Mení typ úvodzoviek.
+        bit == '1' => single → double
+        bit == '0' => double → single
+        """
+
+        pattern = r"""(['"])(?:(?!\1).|\\.)*?\1"""
+
+        def replacer(match):
+            text = match.group(0)
+            quote = text[0]
+            inner = text[1:-1]
+
+            if bit == '1':
+                # single → double
+                if quote == "'":
+                    inner = inner.replace('"', '\\"')  # escape "
+                    return f"\"{inner}\""
+                else:
+                    return text
+            else:
+                # double → single
+                if quote == '"':
+                    inner = inner.replace("'", "\\'")  # escape '
+                    return f"'{inner}'"
+                else:
+                    return text
+
+        return re.sub(pattern, replacer, source_code)

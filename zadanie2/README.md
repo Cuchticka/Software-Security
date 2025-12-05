@@ -80,16 +80,16 @@ Bit 1:
 ```bash 
     n = sum(1 for _ in items)
 ```
-### 8. Medzery v indexovaní
+### 8. Alternatívny typ úvodzoviek
 
 Bit 0:
 ```bash 
-  lst[0]
+   'Hello'
 ```
 
 Bit 1:
 ```bash 
-    lst[ 0 ]
+    "Hello"
 ```
 ### 9. Poradie importov (bez závislostí)
 
