@@ -2,7 +2,7 @@ import re
 import utils.transformations as transformations
 
 alternatives = {
-    '1' : 'Alternativa 1',
+    '1' : 'Redundantné zátvorky pri návrate hodnoty',
     '2' : 'Pridanie alebo odstránenie medzier okolo operátora priradenia',
     '3' : 'Alternativa 3',
     '4' : 'Alternativa 4',
@@ -10,8 +10,8 @@ alternatives = {
     '6' : 'Alternativa 6',
     '7' : 'Alternativa 7',
     '8' : 'Alternativa 8',
-    '9' : 'Alternativa 9',
-    '10' : 'Alternativa 10',
+    '9' : 'Poradie importov (bez závislostí)',
+    '10' : 'Redundantné zátvorky v aritmetickom výraze',
 }
 
 def load_source_code(file_path):
@@ -57,8 +57,7 @@ def parsing_alternatives(curr_alt, bit, source_code):
     match curr_alt:
         case '1':
             print(f"Vykonavam alternatívu 1 ...")
-            # Volanie funkcie na vykonanie alternatívy 1 s príslušným bitom
-            return source_code
+            return transformations.Transformations.redudant_parentheses_in_return(bit, source_code)
         case '2':
             print("Vykonavam alternatívu 2 ...")
             return transformations.Transformations.spaces_in_assign(bit, source_code)
@@ -88,12 +87,10 @@ def parsing_alternatives(curr_alt, bit, source_code):
             return source_code
         case '9':
             print("Vykonavam alternatívu 9 ...")
-            # Volanie funkcie na vykonanie alternatívy 9 s príslušným bitom
-            return source_code
+            return transformations.Transformations.import_order_change(bit, source_code)
         case '10':
             print("Vykonavam alternatívu 10 ...")
-            # Volanie funkcie na vykonanie alternatívy 10 s príslušným bitom
-            return source_code
+            return transformations.Transformations.redundant_parentheses_in_arithmetic(bit, source_code)
 
 def main():
     load_path = 'program_p.py'
