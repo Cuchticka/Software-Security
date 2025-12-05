@@ -2,7 +2,7 @@ import re
 import utils.transformations as transformations
 
 alternatives = {
-    '1' : 'Alternativa 1',
+    '1' : 'Pridanie alebo odstránenie medzier okolo operátora priradenia',
     '2' : 'Alternativa 2',
     '3' : 'Alternativa 3',
     '4' : 'Alternativa 4',
@@ -19,6 +19,10 @@ def load_source_code(file_path):
     with open(file_path, 'r', encoding='utf-8') as file:
         return file.read()
 
+def save_output(file_path, source_code):
+    ''' Uloženie upraveného zdrojového kódu do súboru '''
+    with open(file_path, 'w', encoding='utf-8') as file:
+        file.write(source_code)
 
 def choose_menu():
     ''' Vyber možností watermarku od používateľa '''
@@ -44,14 +48,16 @@ def parse_choices(num_bits, bit_sequence, source_code):
     for i in range(num_bits):
         curr_alt = list(alternatives.keys())[i]
         bit = bit_sequence[i]
-        parsing_alternatives(curr_alt, bit, source_code)
+        source_code = parsing_alternatives(curr_alt, bit, source_code)
+        
+    return source_code
         
 def parsing_alternatives(curr_alt, bit, source_code):
     ''' Parsovanie a vykonanie vybraných alternatív podľa bitovej sekvencie '''
     match curr_alt:
         case '1':
             print(f"Vykonavam alternatívu 1 ...")
-            # Volanie funkcie na vykonanie alternatívy 1 s príslušným bitom
+            return transformations.Transformations.spaces_in_assign(curr_alt, bit, source_code)
         case '2':
             print("Vykonavam alternatívu 2 ...")
             # Volanie funkcie na vykonanie alternatívy 2 s príslušným bitom
@@ -81,11 +87,12 @@ def parsing_alternatives(curr_alt, bit, source_code):
             # Volanie funkcie na vykonanie alternatívy 10 s príslušným bitom
 
 def main():
-    source_code = load_source_code('program_p.py')
+    load_path = 'program_p.py'
+    save_path = 'output/watermarked_program_p.py'
+    source_code = load_source_code(load_path)
     numb_bits, bit_sequence = choose_menu()
-    parse_choices(numb_bits, bit_sequence, source_code)
-    print("Loaded source code:")
-    #print(source_code)
+    transformed_code = parse_choices(numb_bits, bit_sequence, source_code)
+    save_output(save_path, transformed_code)
 
 if __name__ == '__main__':
     main()
