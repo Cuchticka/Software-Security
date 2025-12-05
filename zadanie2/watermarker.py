@@ -7,7 +7,7 @@ alternatives = {
     '3' : 'Alternativa 3',
     '4' : 'Alternativa 4',
     '5' : 'Alternativa 5',
-    '6' : 'Alternativa 6',
+    '6' : 'Redundantný ternárny zápis',
     '7' : 'Alternativa 7',
     '8' : 'Alternativa 8',
     '9' : 'Alternativa 9',
@@ -76,8 +76,7 @@ def parsing_alternatives(curr_alt, bit, source_code):
             return source_code
         case '6':
             print("Vykonavam alternatívu 6 ...")
-            # Volanie funkcie na vykonanie alternatívy 6 s príslušným bitom
-            return source_code
+            return transformations.Transformations.redundant_ternary(bit, source_code)
         case '7':
             print("Vykonavam alternatívu 7 ...")
             # Volanie funkcie na vykonanie alternatívy 7 s príslušným bitom

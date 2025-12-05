@@ -105,6 +105,12 @@ def count_down():
         counter -= 1
     return "Hotovo!"
 
+# prehodenie ternárneho zápisu (pre redundantný ternárny zápis)
+def choose_value(cond, a, b):
+    # watermark spot 6
+    val = a if cond else b
+    return val
+
 # Hlavná funkcia
 def main():
     print("Spúštam testy...")
