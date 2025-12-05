@@ -5,7 +5,7 @@ import sys
 
 # Test medzier pri priradení
 x = 5
-y = 10
+y=10
 z = x + y
 
 # Test úvodzoviek
