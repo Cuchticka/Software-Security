@@ -6,112 +6,112 @@ Výber verzie predstavuje uloženie bitu:
 ### 1. Redundantné zátvorky pri návrate hodnoty
 
 Bit 0:
-```
-  return x
+```bash 
+    return x
 ```
 
 Bit 1:
-``` 
-  return (x)
+```bash 
+    return (x)
 ```
 ### 2. Medzery okolo operátorov
 
 Bit 0:
-``` 
-  y=x+5
+```bash 
+    y=x+5
 ```
 
 Bit 1:
-```
-  y = x + 5
+```bash 
+    y = x + 5
 ```
 ### 3. Medzery v argumentoch funkcie
 
 Bit 0:
-``` 
-  result = func(x,y)
+```bash 
+    result = func(x,y)
 ```
 
 Bit 1:
-``` 
-  result = func( x , y )
+```bash 
+    result = func( x , y )
 ```
 ### 4. Alternatívny zápis boolean hodnoty
 
 Bit 0:
-```
+```bash 
   flag = True
 ```
 
 Bit 1:
-``` 
-  flag = not False
+```bash 
+    flag = not False
 ```
 ### 5. Logicky ekvivalentné podmienky
 
 Bit 0:
-```
+```bash 
   if x > 0:
 ```
 
 Bit 1:
-``` 
+```bash 
   if not (x <= 0):
 ```
 ### 6. Redundantný ternárny zápis
 
 Bit 0:
-```
-  val = a if cond else b
+```bash 
+    val = a if cond else b
 ```
 
 Bit 1:
-```
-  val = b if not cond else a
+```bash 
+    val = b if not cond else a
 ```
 ### 7. Alternatívne výrazy pre dĺžku
 
 Bit 0:
-``` 
-  n = len(items)
+```bash 
+    n = len(items)
 ```
 
 Bit 1:
+```bash 
+    n = sum(1 for _ in items)
 ```
-  n = sum(1 for _ in items)
-```
-### 8. Medzery v indexovaní
+### 8. Alternatívny typ úvodzoviek
 
 Bit 0:
-```
-  lst[0]
+```bash 
+   'Hello'
 ```
 
 Bit 1:
-``` 
-  lst[ 0 ]
+```bash 
+    "Hello"
 ```
 ### 9. Poradie importov (bez závislostí)
 
 Bit 0:
-```
-  import sys
-  import os
+```bash 
+    import sys
+    import os
 ```
 
 Bit 1:
-```
-  import os
-  import sys
+```bash 
+    import os
+    import sys
 ```
 ### 10. Redundantné zátvorky v aritmetickom výraze
 
 Bit 0:
-```
+```bash 
   x = a + b * c
 ```
 
 Bit 1:
-```
-  x = a + (b * c)
+```bash 
+ x = a + (b * c)
 ```

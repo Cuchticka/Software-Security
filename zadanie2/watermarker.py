@@ -2,16 +2,16 @@ import re
 import utils.transformations as transformations
 
 alternatives = {
-    '1' : 'Alternativa 1',
+    '1' : 'Redundantné zátvorky pri návrate hodnoty',
     '2' : 'Pridanie alebo odstránenie medzier okolo operátora priradenia',
-    '3' : 'Alternativa 3',
-    '4' : 'Alternativa 4',
+    '3' : 'Medzery v argumentoch funkcie',
+    '4' : 'Alternatívny zápis boolean hodnoty',
     '5' : 'Logicky ekvivalentné podmienky',
     '6' : 'Redundantný ternárny zápis',
     '7' : 'Alternatívne výrazy pre dĺžku',
-    '8' : 'Alternativa 8',
-    '9' : 'Alternativa 9',
-    '10' : 'Alternativa 10',
+    '8' : 'Alternatívny typ úvodzoviek',
+    '9' : 'Poradie importov (bez závislostí)',
+    '10' : 'Redundantné zátvorky v aritmetickom výraze',
 }
 
 def load_source_code(file_path):
@@ -57,22 +57,18 @@ def parsing_alternatives(curr_alt, bit, source_code):
     match curr_alt:
         case '1':
             print(f"Vykonavam alternatívu 1 ...")
-            # Volanie funkcie na vykonanie alternatívy 1 s príslušným bitom
-            return source_code
+            return transformations.Transformations.redudant_parentheses_in_return(bit, source_code)
         case '2':
             print("Vykonavam alternatívu 2 ...")
             return transformations.Transformations.spaces_in_assign(bit, source_code)
         case '3':
             print("Vykonavam alternatívu 3 ...")
-            # Volanie funkcie na vykonanie alternatívy 3 s príslušným bitom
-            return source_code
+            return transformations.Transformations.spaces_in_function_args(bit, source_code)
         case '4':
             print("Vykonavam alternatívu 4 ...")
-            # Volanie funkcie na vykonanie alternatívy 4 s príslušným bitom
-            return source_code
+            return transformations.Transformations.boolean_alternative(bit, source_code)
         case '5':
             print("Vykonavam alternatívu 5 ...")
-            # Volanie funkcie na vykonanie alternatívy 5 s príslušným bitom
             return transformations.Transformations.logical_conditions(bit, source_code)
         case '6':
             print("Vykonavam alternatívu 6 ...")
@@ -82,16 +78,13 @@ def parsing_alternatives(curr_alt, bit, source_code):
             return transformations.Transformations.length_expression(bit, source_code)
         case '8':
             print("Vykonavam alternatívu 8 ...")
-            # Volanie funkcie na vykonanie alternatívy 8 s príslušným bitom
-            return source_code
+            return transformations.Transformations.quote_type(bit, source_code)
         case '9':
             print("Vykonavam alternatívu 9 ...")
-            # Volanie funkcie na vykonanie alternatívy 9 s príslušným bitom
-            return source_code
+            return transformations.Transformations.import_order_change(bit, source_code)
         case '10':
             print("Vykonavam alternatívu 10 ...")
-            # Volanie funkcie na vykonanie alternatívy 10 s príslušným bitom
-            return source_code
+            return transformations.Transformations.redundant_parentheses_in_arithmetic(bit, source_code)
 
 def main():
     load_path = 'program_p.py'
