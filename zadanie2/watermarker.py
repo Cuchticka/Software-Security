@@ -2,8 +2,8 @@ import re
 import utils.transformations as transformations
 
 alternatives = {
-    '1' : 'Pridanie alebo odstránenie medzier okolo operátora priradenia',
-    '2' : 'Alternativa 2',
+    '1' : 'Alternativa 1',
+    '2' : 'Pridanie alebo odstránenie medzier okolo operátora priradenia',
     '3' : 'Alternativa 3',
     '4' : 'Alternativa 4',
     '5' : 'Alternativa 5',
@@ -49,7 +49,7 @@ def parse_choices(num_bits, bit_sequence, source_code):
         curr_alt = list(alternatives.keys())[i]
         bit = bit_sequence[i]
         source_code = parsing_alternatives(curr_alt, bit, source_code)
-        
+
     return source_code
         
 def parsing_alternatives(curr_alt, bit, source_code):
@@ -57,34 +57,43 @@ def parsing_alternatives(curr_alt, bit, source_code):
     match curr_alt:
         case '1':
             print(f"Vykonavam alternatívu 1 ...")
-            return transformations.Transformations.spaces_in_assign(curr_alt, bit, source_code)
+            # Volanie funkcie na vykonanie alternatívy 1 s príslušným bitom
+            return source_code
         case '2':
             print("Vykonavam alternatívu 2 ...")
-            # Volanie funkcie na vykonanie alternatívy 2 s príslušným bitom
+            return transformations.Transformations.spaces_in_assign(bit, source_code)
         case '3':
-           print("Vykonavam alternatívu 3 ...")
-           # Volanie funkcie na vykonanie alternatívy 3 s príslušným bitom
+            print("Vykonavam alternatívu 3 ...")
+            # Volanie funkcie na vykonanie alternatívy 3 s príslušným bitom
+            return source_code
         case '4':
             print("Vykonavam alternatívu 4 ...")
             # Volanie funkcie na vykonanie alternatívy 4 s príslušným bitom
+            return source_code
         case '5':
             print("Vykonavam alternatívu 5 ...")
             # Volanie funkcie na vykonanie alternatívy 5 s príslušným bitom
+            return source_code
         case '6':
             print("Vykonavam alternatívu 6 ...")
             # Volanie funkcie na vykonanie alternatívy 6 s príslušným bitom
+            return source_code
         case '7':
             print("Vykonavam alternatívu 7 ...")
             # Volanie funkcie na vykonanie alternatívy 7 s príslušným bitom
+            return source_code
         case '8':
             print("Vykonavam alternatívu 8 ...")
             # Volanie funkcie na vykonanie alternatívy 8 s príslušným bitom
+            return source_code
         case '9':
             print("Vykonavam alternatívu 9 ...")
             # Volanie funkcie na vykonanie alternatívy 9 s príslušným bitom
+            return source_code
         case '10':
             print("Vykonavam alternatívu 10 ...")
             # Volanie funkcie na vykonanie alternatívy 10 s príslušným bitom
+            return source_code
 
 def main():
     load_path = 'program_p.py'
