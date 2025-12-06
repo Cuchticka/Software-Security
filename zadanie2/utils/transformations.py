@@ -19,11 +19,13 @@ class Transformations:
     def redudant_parentheses_in_return(bit, source_code):
         ''' Pridanie alebo odstránenie zbytočných zátvoriek v príkaze return.'''
         if bit == '1':
-            pattern_add = r'(?m)^(\s*return\s+)(?!\()(.+)$'
+            # Match everything after return, strip trailing whitespace before wrapping
+            pattern_add = r'(?m)^(\s*return\s+)(?!\()([^\n]+?)(\s*)$'
             print("Pridávam zbytočné zátvorky v príkaze return...")
-            return re.sub(pattern_add, r'\1(\2)', source_code)
+            return re.sub(pattern_add, r'\1(\2)\3', source_code)
         else:
-            pattern_remove = r'(?m)^(\s*return\s*)\(\s*(.+?)\s*\)(\s*)$'
+            # Remove outer parentheses, preserve whitespace
+            pattern_remove = r'(?m)^(\s*return\s*)\(\s*([^\n]+?)\s*\)(\s*)$'
             print("Odstraňujem zbytočné zátvorky v príkaze return...")
             return re.sub(pattern_remove, r'\1\2\3', source_code)
 
@@ -31,12 +33,14 @@ class Transformations:
         ''' Pridanie alebo odstránenie zbytočných zátvoriek v aritmetických výrazoch.'''
         if bit == '1':
             # Match: start of line, variable, =, arithmetic expression (not already in parens)
-            pattern_add = r'(?m)^(\s*\w+\s*=\s*)(?!\()([^=\n]*[\+\-\*\/][^=\n]*)$'
+            # Capture trailing whitespace separately
+            pattern_add = r'(?m)^(\s*\w+\s*=\s*)(?!\()([^\n]*?[\+\-\*\/][^\n]*?)(\s*)$'
             print("Pridávam zbytočné zátvorky v aritmetických výrazoch...")
-            return re.sub(pattern_add, r'\1(\2)', source_code)
+            return re.sub(pattern_add, r'\1(\2)\3', source_code)
         else:
             # Match: start of line, variable, =, parenthesized arithmetic expression
-            pattern_remove = r'(?m)^(\s*\w+\s*=\s*)\(\s*([^=\n]*[\+\-\*\/][^=\n]*?)\s*\)(\s*)$'
+            # Preserve trailing whitespace
+            pattern_remove = r'(?m)^(\s*\w+\s*=\s*)\(\s*([^\n]*?[\+\-\*\/][^\n]*?)\s*\)(\s*)$'
             print("Odstraňujem zbytočné zátvorky v aritmetických výrazoch...")
             return re.sub(pattern_remove, r'\1\2\3', source_code)
 

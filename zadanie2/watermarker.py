@@ -1,4 +1,6 @@
 import re
+import difflib
+from colorama import init
 import utils.transformations as transformations
 
 alternatives = {
@@ -87,12 +89,34 @@ def parsing_alternatives(curr_alt, bit, source_code):
             return transformations.Transformations.redundant_parentheses_in_arithmetic(bit, source_code)
 
 def main():
+    init(autoreset=True)
     load_path = 'program_p.py'
     save_path = 'output/watermarked_program_p.py'
+    diff_path = 'output/diff.md'
+    
     source_code = load_source_code(load_path)
     numb_bits, bit_sequence = choose_menu()
     transformed_code = parse_choices(numb_bits, bit_sequence, source_code)
     save_output(save_path, transformed_code)
+
+    # Generate unified diff
+    diff = difflib.unified_diff(
+        source_code.splitlines(keepends=True),
+        transformed_code.splitlines(keepends=True),
+        fromfile='Original',
+        tofile='Transformed'
+    )
+    
+    # Create Markdown formatted diff
+    with open(diff_path, 'w', encoding='utf-8') as md_file:
+        md_file.write("# Code Transformation Diff\n\n")
+        md_file.write("```diff\n")
+        for line in diff:
+            md_file.write(line)
+        md_file.write("```\n")
+    
+    print(f"\nMarkdown diff saved to: {diff_path}")
+    print("Open in VS Code or GitHub to see syntax-highlighted diff")
 
 if __name__ == '__main__':
     main()
