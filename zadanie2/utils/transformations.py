@@ -14,34 +14,59 @@ class Transformations:
             print("Odstraňujem zbytočné zátvorky v príkaze return...")
             return re.sub(pattern_remove, r'\1\2\3', source_code)
 
-    # 2.
-    def spaces_in_assign(bit, source_code):
-        ''' Pridanie alebo odstránenie medzier okolo operátora priradenia (=, +=, -=, *=, /=)
-            Nepridáva/neodstraňuje medzery v porovnávacích operátoroch (==, !=, <=, >=)
-        '''
-        if bit == '1':
-            print("Pridávam medzery okolo operátora priradenia...")
-            # Don't match if = is part of ==, !=, <=, >=
-            return re.sub(r'(\S)(?<![=!<>])\s*([\+\-\*\/]?=)(?!=)\s*(?=\S)', r'\1 \2 ', source_code)
+    # 2. Alternatívny typ úvodzoviek
+    def quote_type(bit, source_code):
+        """
+        Mení typ úvodzoviek.
+        bit == '1' => single → double
+        bit == '0' => double → single
+        """
 
-        else:
-            print("Odstraňujem medzery okolo operátora priradenia...")
-            # Don't match if = is part of ==, !=, <=, >=
-            return re.sub(r'(\S)(?<![=!<>])\s*([\+\-\*\/]?=)(?!=)\s*(?=\S)', r'\1\2', source_code)
+        pattern = r"""(['"])(?:(?!\1).|\\.)*?\1"""
 
-    # 3. Medzery v argumentoch funkcie
-    def spaces_in_function_args(bit, source_code):
-        ''' Pridanie alebo odstránenie medzier okolo argumentov funkcií '''
+        def replacer(match):
+            text = match.group(0)
+            quote = text[0]
+            inner = text[1:-1]
+
+            if bit == '1':
+                # single → double
+                if quote == "'":
+                    inner = inner.replace('"', '\\"')  # escape "
+                    return f"\"{inner}\""
+                else:
+                    return text
+            else:
+                # double → single
+                if quote == '"':
+                    inner = inner.replace("'", "\\'")  # escape '
+                    return f"'{inner}'"
+                else:
+                    return text
+
+        return re.sub(pattern, replacer, source_code)
+
+    # 3. Poradie importov (bez závislostí)
+    def import_order_change(bit, source_code):
+        ''' Zmena poradia importov v súbore.'''
+        import_pattern = r'(?m)^(import .+|from .+ import .+)$'
+        imports = re.findall(import_pattern, source_code)
+
+        if len(imports) < 2:
+            return source_code  # Not enough imports to change order
+
         if bit == '1':
-            print("Pridávam medzery okolo argumentov funkcií...")
-            return re.sub(r'(?<!not\s)(\w+)\(([^)]+)\)',
-                          lambda m: m.group(1) + '( ' + re.sub(r'\s*,\s*', ' , ', m.group(2).strip()) + ' )',
-                          source_code)
+            print('Menim poradie importov vzostupne...')
+            sorted_imports = sorted(imports)
         else:
-            print("Odstraňujem medzery okolo argumentov funkcií...")
-            return re.sub(r'(?<!not\s)(\w+)\s*\(\s*([^)]+)\s*\)',
-                          lambda m: m.group(1) + '(' + re.sub(r'\s*,\s*', ',', m.group(2).strip()) + ')',
-                          source_code)
+            print('Menim poradie importov zostupne...')
+            sorted_imports = sorted(imports, reverse=True)
+
+        # Replace all imports at once
+        def replacer(match):
+            return sorted_imports.pop(0)
+
+        return re.sub(import_pattern, replacer, source_code)
 
     # 4. Alternatívny zápis boolean hodnoty
     def boolean_alternative(bit, source_code):
@@ -109,59 +134,34 @@ class Transformations:
             pattern = r'(\w+)\s*=\s*sum\(1\s+for\s+_\s+in\s+(\w+)\)'
             return re.sub(pattern, r'\1 = len(\2)', source_code)
 
-    # 8. Alternatívny typ úvodzoviek
-    def quote_type(bit, source_code):
-        """
-        Mení typ úvodzoviek.
-        bit == '1' => single → double
-        bit == '0' => double → single
-        """
-
-        pattern = r"""(['"])(?:(?!\1).|\\.)*?\1"""
-
-        def replacer(match):
-            text = match.group(0)
-            quote = text[0]
-            inner = text[1:-1]
-
-            if bit == '1':
-                # single → double
-                if quote == "'":
-                    inner = inner.replace('"', '\\"')  # escape "
-                    return f"\"{inner}\""
-                else:
-                    return text
-            else:
-                # double → single
-                if quote == '"':
-                    inner = inner.replace("'", "\\'")  # escape '
-                    return f"'{inner}'"
-                else:
-                    return text
-
-        return re.sub(pattern, replacer, source_code)
-
-    #. 9. Poradie importov (bez závislostí)
-    def import_order_change(bit, source_code):
-        ''' Zmena poradia importov v súbore.'''
-        import_pattern = r'(?m)^(import .+|from .+ import .+)$'
-        imports = re.findall(import_pattern, source_code)
-
-        if len(imports) < 2:
-            return source_code  # Not enough imports to change order
-
+    # 8. Medzery okolo operátorov priradenia
+    def spaces_in_assign(bit, source_code):
+        ''' Pridanie alebo odstránenie medzier okolo operátora priradenia (=, +=, -=, *=, /=)
+            Nepridáva/neodstraňuje medzery v porovnávacích operátoroch (==, !=, <=, >=)
+        '''
         if bit == '1':
-            print('Menim poradie importov vzostupne...')
-            sorted_imports = sorted(imports)
+            print("Pridávam medzery okolo operátora priradenia...")
+            # Don't match if = is part of ==, !=, <=, >=
+            return re.sub(r'(\S)(?<![=!<>])\s*([\+\-\*\/]?=)(?!=)\s*(?=\S)', r'\1 \2 ', source_code)
+
         else:
-            print('Menim poradie importov zostupne...')
-            sorted_imports = sorted(imports, reverse=True)
+            print("Odstraňujem medzery okolo operátora priradenia...")
+            # Don't match if = is part of ==, !=, <=, >=
+            return re.sub(r'(\S)(?<![=!<>])\s*([\+\-\*\/]?=)(?!=)\s*(?=\S)', r'\1\2', source_code)
 
-        # Replace all imports at once
-        def replacer(match):
-            return sorted_imports.pop(0)
-
-        return re.sub(import_pattern, replacer, source_code)
+    # 9. Medzery v argumentoch funkcie
+    def spaces_in_function_args(bit, source_code):
+        ''' Pridanie alebo odstránenie medzier okolo argumentov funkcií '''
+        if bit == '1':
+            print("Pridávam medzery okolo argumentov funkcií...")
+            return re.sub(r'(?<!not\s)(\w+)\(([^)]+)\)',
+                          lambda m: m.group(1) + '( ' + re.sub(r'\s*,\s*', ' , ', m.group(2).strip()) + ' )',
+                          source_code)
+        else:
+            print("Odstraňujem medzery okolo argumentov funkcií...")
+            return re.sub(r'(?<!not\s)(\w+)\s*\(\s*([^)]+)\s*\)',
+                          lambda m: m.group(1) + '(' + re.sub(r'\s*,\s*', ',', m.group(2).strip()) + ')',
+                          source_code)
 
     # 10. Redundantné zátvorky v aritmetickom výraze
     def redundant_parentheses_in_arithmetic(bit, source_code):
