@@ -14,7 +14,7 @@ Bit 1:
 ```bash 
     return (x)
 ```
-### 2. Medzery okolo operátorov
+### 2. Medzery okolo operátorov priradenia
 
 Bit 0:
 ```bash 
@@ -23,7 +23,7 @@ Bit 0:
 
 Bit 1:
 ```bash 
-    y = x + 5
+    y = x+5
 ```
 ### 3. Medzery v argumentoch funkcie
 

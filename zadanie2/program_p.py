@@ -32,12 +32,12 @@ def compute_value4(x,a):
 
 
 # ----------------------------------------------------
-# 2. medzery okolo operátorov
+# 2. medzery okolo operátorov pri priradení
 # ----------------------------------------------------
 def transform_number(y):
     # watermark spot 2
     z=y+5
-    z= y + 5
+    z= y+5
     return z
 
 
