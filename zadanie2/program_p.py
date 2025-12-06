@@ -1,3 +1,7 @@
+# ----------------------------------------------------
+# 9. poradie importov
+# watermark spot 9
+# ----------------------------------------------------
 import sys
 import os
 
@@ -9,6 +13,18 @@ def compute_value(x):
     # watermark spot 1
     return x
 
+def compute_value(x):
+    # watermark spot 1
+    return x+a
+
+def compute_value(x):
+    # watermark spot 1
+    return (x)
+
+def compute_value(x):
+    # watermark spot 1
+    return (x+a)
+
 
 # ----------------------------------------------------
 # 2. medzery okolo operátorov
@@ -16,6 +32,7 @@ def compute_value(x):
 def transform_number(y):
     # watermark spot 2
     z=y+5
+    z= y + 5
     return z
 
 
@@ -25,12 +42,8 @@ def transform_number(y):
 def combine(a, b):
     # watermark spot 3
     result = func_inner(a,b)
+    result = func( a , b )
     return result
-
-
-def func_inner(x, y):
-    return x * y
-
 
 # ----------------------------------------------------
 # 4. boolean rovnaký význam (True vs not False)
@@ -38,8 +51,10 @@ def func_inner(x, y):
 def flag_status():
     # watermark spot 4
     flag = True
+    flag = False
+    flag = not True
+    flag = not False
     return flag
-
 
 # ----------------------------------------------------
 # 5. ekvivalentné podmienky
@@ -47,6 +62,8 @@ def flag_status():
 def classify_value(x):
     # watermark spot 5
     if x > 0:
+        return "positive"
+    if not (x <= 0):
         return "positive"
     return "non-positive"
 
@@ -57,6 +74,7 @@ def classify_value(x):
 def choose_value(cond, a, b):
     # watermark spot 6
     val = a if cond else b
+    val = b if not cond else a
     return val
 
 
@@ -66,21 +84,21 @@ def choose_value(cond, a, b):
 def count_items(items):
     # watermark spot 7
     n = len(items)
+    n = sum(1 for _ in items)
     return n
 
 
 # ----------------------------------------------------
-# 8. medzery v indexovaní
+# 8. alternatívny typ úvodzoviek
 # ----------------------------------------------------
-def first_item(lst):
+def text():
     # watermark spot 8
-    return lst[0]
-
-
-# ----------------------------------------------------
-# 9. poradie importov
-# (watermark spot 9 – využívame os aj sys, aby neboli „unused“)
-# ----------------------------------------------------
+    text = 'Hello'
+    text = "Hello"
+    text = "He said 'Hello'"
+    text = 'She replied "Hi"'
+    text = "He said 'Python is \"great\"!'"
+    return text
 
 
 # ----------------------------------------------------
@@ -89,6 +107,8 @@ def first_item(lst):
 def arithmetic(a, b, c):
     # watermark spot 10
     x = a + b * c
+    x = a + (b * c)
+    x = (a + b * c)
     return x
 
 
@@ -109,7 +129,7 @@ def main():
     print("classify_value:", classify_value(-1))
     print("choose_value:", choose_value(True, "A", "B"))
     print("count_items:", count_items([1, 2, 3]))
-    print("first_item:", first_item([10, 20, 30]))
+    print("text:", text())
     print("arithmetic:", arithmetic(2, 3, 4))
 
 
