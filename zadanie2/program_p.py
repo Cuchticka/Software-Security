@@ -1,6 +1,6 @@
 # ----------------------------------------------------
-# 9. poradie importov
-# watermark spot 9
+# 3. poradie importov
+# watermark spot 3
 # ----------------------------------------------------
 import sys
 import os
@@ -32,23 +32,17 @@ def compute_value4(x,a):
 
 
 # ----------------------------------------------------
-# 2. medzery okolo operátorov pri priradení
+# 2. alternatívny typ úvodzoviek
 # ----------------------------------------------------
-def transform_number(y):
+def text():
     # watermark spot 2
-    z=y+5
-    z= y+5
-    return z
+    text = 'Hello'
+    text = "Hello"
+    text = "He said 'Hello'"
+    text = 'She replied "Hi"'
+    text = "He said 'Python is \"great\"!'"
+    return text
 
-
-# ----------------------------------------------------
-# 3. medzery v argumentoch funkcie
-# ----------------------------------------------------
-def combine(a, b):
-    # watermark spot 3
-    result = compute_value2(a,b)
-    result = compute_value2( a , b )
-    return result
 
 # ----------------------------------------------------
 # 4. boolean rovnaký význam (True vs not False)
@@ -92,19 +86,24 @@ def count_items(items):
     n = sum(1 for _ in items)
     return n
 
-
 # ----------------------------------------------------
-# 8. alternatívny typ úvodzoviek
+# 8. medzery okolo operátorov pri priradení
 # ----------------------------------------------------
-def text():
+def transform_number(y):
     # watermark spot 8
-    text = 'Hello'
-    text = "Hello"
-    text = "He said 'Hello'"
-    text = 'She replied "Hi"'
-    text = "He said 'Python is \"great\"!'"
-    return text
+    z=y+5
+    z= y+5
+    return z
 
+
+# ----------------------------------------------------
+# 9. medzery v argumentoch funkcie
+# ----------------------------------------------------
+def combine(a, b):
+    # watermark spot 9
+    result = compute_value2(a,b)
+    result = compute_value2( a , b )
+    return result
 
 # ----------------------------------------------------
 # 10. redundantné zátvorky v aritmetike
