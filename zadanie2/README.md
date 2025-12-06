@@ -14,27 +14,29 @@ Bit 1:
 ```bash 
     return (x)
 ```
-### 2. Medzery okolo operátorov priradenia
+### 2. Alternatívny typ úvodzoviek
 
 Bit 0:
 ```bash 
-    y=x+5
+   'Hello'
 ```
 
 Bit 1:
 ```bash 
-    y = x+5
+    "Hello"
 ```
-### 3. Medzery v argumentoch funkcie
+### 3. Poradie importov (bez závislostí)
 
 Bit 0:
 ```bash 
-    result = func(x,y)
+    import sys
+    import os
 ```
 
 Bit 1:
 ```bash 
-    result = func( x , y )
+    import os
+    import sys
 ```
 ### 4. Alternatívny zápis boolean hodnoty
 
@@ -80,29 +82,27 @@ Bit 1:
 ```bash 
     n = sum(1 for _ in items)
 ```
-### 8. Alternatívny typ úvodzoviek
+### 8. Medzery okolo operátorov priradenia
 
 Bit 0:
 ```bash 
-   'Hello'
+    y=x+5
 ```
 
 Bit 1:
 ```bash 
-    "Hello"
+    y = x+5
 ```
-### 9. Poradie importov (bez závislostí)
+### 9. Medzery v argumentoch funkcie
 
 Bit 0:
 ```bash 
-    import sys
-    import os
+    result = func(x,y)
 ```
 
 Bit 1:
 ```bash 
-    import os
-    import sys
+    result = func( x , y )
 ```
 ### 10. Redundantné zátvorky v aritmetickom výraze
 

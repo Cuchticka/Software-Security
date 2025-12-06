@@ -5,14 +5,14 @@ import utils.transformations as transformations
 
 alternatives = {
     '1' : 'Redundantné zátvorky pri návrate hodnoty',
-    '2' : 'Pridanie alebo odstránenie medzier okolo operátora priradenia',
-    '3' : 'Medzery v argumentoch funkcie',
+    '2' : 'Alternatívny typ úvodzoviek',
+    '3' : 'Poradie importov (bez závislostí)',
     '4' : 'Alternatívny zápis boolean hodnoty',
     '5' : 'Logicky ekvivalentné podmienky',
     '6' : 'Redundantný ternárny zápis',
     '7' : 'Alternatívne výrazy pre dĺžku',
-    '8' : 'Alternatívny typ úvodzoviek',
-    '9' : 'Poradie importov (bez závislostí)',
+    '8' : 'Pridanie alebo odstránenie medzier okolo operátora priradenia',
+    '9' : 'Medzery v argumentoch funkcie',
     '10' : 'Redundantné zátvorky v aritmetickom výraze',
 }
 
@@ -62,10 +62,10 @@ def parsing_alternatives(curr_alt, bit, source_code):
             return transformations.Transformations.redudant_parentheses_in_return(bit, source_code)
         case '2':
             print("Vykonavam alternatívu 2 ...")
-            return transformations.Transformations.spaces_in_assign(bit, source_code)
+            return transformations.Transformations.quote_type(bit, source_code)
         case '3':
             print("Vykonavam alternatívu 3 ...")
-            return transformations.Transformations.spaces_in_function_args(bit, source_code)
+            return transformations.Transformations.import_order_change(bit, source_code)
         case '4':
             print("Vykonavam alternatívu 4 ...")
             return transformations.Transformations.boolean_alternative(bit, source_code)
@@ -80,10 +80,10 @@ def parsing_alternatives(curr_alt, bit, source_code):
             return transformations.Transformations.length_expression(bit, source_code)
         case '8':
             print("Vykonavam alternatívu 8 ...")
-            return transformations.Transformations.quote_type(bit, source_code)
+            return transformations.Transformations.spaces_in_assign(bit, source_code)
         case '9':
             print("Vykonavam alternatívu 9 ...")
-            return transformations.Transformations.import_order_change(bit, source_code)
+            return transformations.Transformations.spaces_in_function_args(bit, source_code)
         case '10':
             print("Vykonavam alternatívu 10 ...")
             return transformations.Transformations.redundant_parentheses_in_arithmetic(bit, source_code)
