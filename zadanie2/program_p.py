@@ -4,6 +4,11 @@
 # ----------------------------------------------------
 import sys
 import os
+import math
+import random
+import datetime
+import json
+import re
 
 
 # ----------------------------------------------------
@@ -13,15 +18,15 @@ def compute_value(x):
     # watermark spot 1
     return x
 
-def compute_value(x):
+def compute_value2(x,a):
     # watermark spot 1
     return x+a
 
-def compute_value(x):
+def compute_value3(x):
     # watermark spot 1
     return (x)
 
-def compute_value(x):
+def compute_value4(x,a):
     # watermark spot 1
     return (x+a)
 
@@ -41,8 +46,8 @@ def transform_number(y):
 # ----------------------------------------------------
 def combine(a, b):
     # watermark spot 3
-    result = func_inner(a,b)
-    result = func( a , b )
+    result = compute_value2(a,b)
+    result = compute_value2( a , b )
     return result
 
 # ----------------------------------------------------
@@ -123,6 +128,9 @@ def main():
     print("running from:", parent_dir)
 
     print("compute_value:", compute_value(5))
+    print("compute_value2:", compute_value2(5,2))
+    print("compute_value3:", compute_value3(5))
+    print("compute_value4:", compute_value4(5,2))
     print("transform_number:", transform_number(10))
     print("combine:", combine(3, 4))
     print("flag_status:", flag_status())
