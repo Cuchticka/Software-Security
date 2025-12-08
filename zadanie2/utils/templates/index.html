@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python Code Watermarker</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        header {
+            background: #2c3e50;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        h1 { margin-bottom: 10px; }
+        .subtitle { opacity: 0.8; }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+            padding: 30px;
+        }
+        
+        .sidebar {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        
+        .alternatives-section {
+            margin-bottom: 30px;
+        }
+        
+        .alternatives-section h3 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+        
+        .alternative-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            transition: all 0.2s;
+        }
+        
+        .alternative-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+        
+        .alternative-item input[type="checkbox"] {
+            margin-right: 10px;
+            margin-top: 3px;
+        }
+        
+        .alternative-item label {
+            cursor: pointer;
+            font-size: 14px;
+            flex: 1;
+        }
+        
+        .bit-input {
+            width: 40px;
+            text-align: center;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-left: 10px;
+        }
+        
+        .bit-sequence-section {
+            margin-bottom: 20px;
+        }
+        
+        .bit-sequence-section label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        #bit_sequence {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+        }
+        
+        .counter {
+            margin-top: 5px;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .work-area {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .code-section {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .code-section label {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 300px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            resize: vertical;
+        }
+        
+        .file-upload {
+            margin-top: 10px;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .diff-container {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            max-height: 500px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+        
+        .diff-line {
+            padding: 3px 8px;
+            margin: 2px 0;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        
+        .diff-line.add {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .diff-line.remove {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .diff-line.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            font-weight: bold;
+        }
+        
+        .diff-line.context {
+            background: white;
+            color: #333;
+        }
+        
+        .log-section {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .log-section h4 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .log-item {
+            padding: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+        
+        #result {
+            display: none;
+            margin-top: 30px;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 4px solid #721c24;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            display: none;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #138496;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 900px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 15px;
+        }
+
+        .modal-header h2 {
+            color: #2c3e50;
+            margin: 0;
+        }
+
+        .close {
+            color: #aaa;
+            font-size: 35px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: #000;
+        }
+
+        .readme-content {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+        }
+
+        .readme-content h3 {
+            color: #2c3e50;
+            margin-top: 25px;
+            margin-bottom: 10px;
+        }
+
+        .readme-content pre {
+            background: #f4f4f4;
+            padding: 10px;
+            border-left: 3px solid #667eea;
+            overflow-x: auto;
+            font-size: 13px;
+            border-radius: 5px;
+        }
+
+        .readme-content code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔐 Python Code Watermarker</h1>
+            <p class="subtitle">Pridanie watermarku do Python kódu pomocou syntaktických alternatív</p>
+        </header>
+        
+        <div class="main-content">
+            <aside class="sidebar">
+                <div class="alternatives-section">
+                    <h3>Vyber alternatívy:</h3>
+                    <div id="alternatives-list">
+                        {% for key, desc in alternatives.items() %}
+                        <div class="alternative-item">
+                            <input type="checkbox" id="alt_{{ key }}" value="{{ key }}" onchange="updateBitSequence()">
+                            <label for="alt_{{ key }}">{{ key }}. {{ desc }}</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="bit-sequence-section">
+                    <label for="bit_sequence">Bitová sekvencia:</label>
+                    <input type="text" id="bit_sequence" placeholder="napr. 1010" maxlength="10" pattern="[01]*">
+                    <div class="counter">Vybraných alternatív: <span id="selected-count">0</span></div>
+                </div>
+            </aside>
+            
+            <main class="work-area">
+                <div class="code-section">
+                    <label for="source_code">Zdrojový kód:</label>
+                    <textarea id="source_code" placeholder="Vložte Python kód sem..."></textarea>
+                    <div class="file-upload">
+                        <input type="file" id="file_input" accept=".py">
+                    </div>
+                </div>
+                
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="transformCode()">Aplikovať watermark</button>
+                    <button class="btn btn-info" onclick="openReadme()">Alternatívy</button>
+                </div>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Spracovávam transformácie...</p>
+                </div>
+                
+                <div id="result">
+                    <div class="code-section">
+                        <label>Transformovaný kód:</label>
+                        <textarea id="transformed_code" readonly></textarea>
+                        <div class="actions">
+                            <button class="btn btn-success" onclick="downloadCode()">Stiahnuť kód</button>
+                        </div>
+                    </div>
+                    
+                    <div class="code-section">
+                        <label>Diff (zmeny):</label>
+                        <div id="diff_output"></div>
+                    </div>
+                    
+                    <div class="log-section">
+                        <h4>Log transformácií:</h4>
+                        <div id="log_output"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div id="readmeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Alternatívy fragmentov pre kódovanie bitov</h2>
+                <span class="close" onclick="closeReadme()">&times;</span>
+            </div>
+            <div class="readme-content">
+                <p>Každá dvojica predstavuje dva syntakticky odlišné, no funkčne rovnaké spôsoby zápisu. Výber verzie predstavuje uloženie bitu.</p>
+
+                <h3>1. Redundantné zátvorky pri návrate hodnoty</h3>
+                <p><strong>Bit 0:</strong> <code>return x</code></p>
+                <p><strong>Bit 1:</strong> <code>return (x)</code></p>
+
+                <h3>2. Alternatívny typ úvodzoviek</h3>
+                <p><strong>Bit 0:</strong> <code>'Hello'</code></p>
+                <p><strong>Bit 1:</strong> <code>"Hello"</code></p>
+
+                <h3>3. Poradie importov (bez závislostí)</h3>
+                <p><strong>Bit 0:</strong></p>
+                <pre>import sys
+    import os</pre>
+                <p><strong>Bit 1:</strong></p>
+                <pre>import os
+    import sys</pre>
+
+                <h3>4. Alternatívny zápis boolean hodnoty</h3>
+                <p><strong>Bit 0:</strong> <code>flag = True</code></p>
+                <p><strong>Bit 1:</strong> <code>flag = not False</code></p>
+
+                <h3>5. Logicky ekvivalentné podmienky</h3>
+                <p><strong>Bit 0:</strong> <code>if x &gt; 0:</code></p>
+                <p><strong>Bit 1:</strong> <code>if not (x &lt;= 0):</code></p>
+
+                <h3>6. Redundantný ternárny zápis</h3>
+                <p><strong>Bit 0:</strong> <code>val = a if cond else b</code></p>
+                <p><strong>Bit 1:</strong> <code>val = b if not cond else a</code></p>
+
+                <h3>7. Alternatívne výrazy pre dĺžku</h3>
+                <p><strong>Bit 0:</strong> <code>n = len(items)</code></p>
+                <p><strong>Bit 1:</strong> <code>n = sum(1 for _ in items)</code></p>
+
+                <h3>8. Medzery okolo operátorov priradenia</h3>
+                <p><strong>Bit 0:</strong> <code>y=x+5</code></p>
+                <p><strong>Bit 1:</strong> <code>y = x+5</code></p>
+
+                <h3>9. Medzery v argumentoch funkcie</h3>
+                <p><strong>Bit 0:</strong> <code>result = func(x,y)</code></p>
+                <p><strong>Bit 1:</strong> <code>result = func( x , y )</code></p>
+
+                <h3>10. Redundantné zátvorky v aritmetickom výraze</h3>
+                <p><strong>Bit 0:</strong> <code>x = a + b * c</code></p>
+                <p><strong>Bit 1:</strong> <code>x = a + (b * c)</code></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // File upload handler
+        document.getElementById('file_input').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('source_code').value = e.target.result;
+                };
+                reader.readAsText(file);
+            }
+        });
+        
+        // Update bit sequence based on selected alternatives
+        function updateBitSequence() {
+            const checkboxes = document.querySelectorAll('#alternatives-list input[type="checkbox"]:checked');
+            const count = checkboxes.length;
+            document.getElementById('selected-count').textContent = count;
+            
+            const currentBits = document.getElementById('bit_sequence').value;
+            if (currentBits.length > count) {
+                document.getElementById('bit_sequence').value = currentBits.substring(0, count);
+            }
+            document.getElementById('bit_sequence').maxLength = count;
+        }
+        
+        // Transform code
+        async function transformCode() {
+            const sourceCode = document.getElementById('source_code').value;
+            const bitSequence = document.getElementById('bit_sequence').value;
+            const checkboxes = document.querySelectorAll('#alternatives-list input[type="checkbox"]:checked');
+            const selectedAlts = Array.from(checkboxes).map(cb => cb.value);
+            
+            if (!sourceCode) {
+                alert('Prosím, vložte zdrojový kód!');
+                return;
+            }
+            
+            if (selectedAlts.length === 0) {
+                alert('Prosím, vyberte aspoň jednu alternatívu!');
+                return;
+            }
+            
+            if (bitSequence.length !== selectedAlts.length) {
+                alert(`Bitová sekvencia musí mať ${selectedAlts.length} bitov!`);
+                return;
+            }
+            
+            if (!/^[01]+$/.test(bitSequence)) {
+                alert('Bitová sekvencia musí obsahovať iba 0 a 1!');
+                return;
+            }
+            
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+            
+            try {
+                const formData = new FormData();
+                formData.append('source_code', sourceCode);
+                formData.append('bit_sequence', bitSequence);
+                selectedAlts.forEach(alt => formData.append('alternatives[]', alt));
+                
+                const response = await fetch('/transform', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    alert('Chyba: ' + data.error);
+                    return;
+                }
+                
+                document.getElementById('transformed_code').value = data.transformed_code;
+                document.getElementById('diff_output').innerHTML = data.diff_html;
+                
+                const logHtml = data.log.map(item => `<div class="log-item">✓ ${item}</div>`).join('');
+                document.getElementById('log_output').innerHTML = logHtml;
+                
+                document.getElementById('result').style.display = 'block';
+                
+            } catch (error) {
+                alert('Chyba pri komunikácii so serverom: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+        
+        // Download transformed code
+        async function downloadCode() {
+            const code = document.getElementById('transformed_code').value;
+            
+            const formData = new FormData();
+            formData.append('code', code);
+            
+            const response = await fetch('/download', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'watermarked_code.py';
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        }
+
+        function openReadme() {
+            document.getElementById('readmeModal').style.display = 'block';
+        }
+
+        function closeReadme() {
+            document.getElementById('readmeModal').style.display = 'none';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('readmeModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
