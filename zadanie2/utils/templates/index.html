@@ -269,6 +269,93 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #138496;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 900px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 15px;
+        }
+
+        .modal-header h2 {
+            color: #2c3e50;
+            margin: 0;
+        }
+
+        .close {
+            color: #aaa;
+            font-size: 35px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: #000;
+        }
+
+        .readme-content {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+        }
+
+        .readme-content h3 {
+            color: #2c3e50;
+            margin-top: 25px;
+            margin-bottom: 10px;
+        }
+
+        .readme-content pre {
+            background: #f4f4f4;
+            padding: 10px;
+            border-left: 3px solid #667eea;
+            overflow-x: auto;
+            font-size: 13px;
+            border-radius: 5px;
+        }
+
+        .readme-content code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
     </style>
 </head>
 <body>
@@ -309,7 +396,8 @@
                 </div>
                 
                 <div class="actions">
-                    <button class="btn btn-primary" onclick="transformCode()">🚀 Aplikovať watermark</button>
+                    <button class="btn btn-primary" onclick="transformCode()">Aplikovať watermark</button>
+                    <button class="btn btn-info" onclick="openReadme()">Alternatívy</button>
                 </div>
                 
                 <div class="loading" id="loading">
@@ -322,7 +410,7 @@
                         <label>Transformovaný kód:</label>
                         <textarea id="transformed_code" readonly></textarea>
                         <div class="actions">
-                            <button class="btn btn-success" onclick="downloadCode()">💾 Stiahnuť kód</button>
+                            <button class="btn btn-success" onclick="downloadCode()">Stiahnuť kód</button>
                         </div>
                     </div>
                     
@@ -332,14 +420,70 @@
                     </div>
                     
                     <div class="log-section">
-                        <h4>📝 Log transformácií:</h4>
+                        <h4>Log transformácií:</h4>
                         <div id="log_output"></div>
                     </div>
                 </div>
             </main>
         </div>
     </div>
-    
+
+    <div id="readmeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Alternatívy fragmentov pre kódovanie bitov</h2>
+                <span class="close" onclick="closeReadme()">&times;</span>
+            </div>
+            <div class="readme-content">
+                <p>Každá dvojica predstavuje dva syntakticky odlišné, no funkčne rovnaké spôsoby zápisu. Výber verzie predstavuje uloženie bitu.</p>
+
+                <h3>1. Redundantné zátvorky pri návrate hodnoty</h3>
+                <p><strong>Bit 0:</strong> <code>return x</code></p>
+                <p><strong>Bit 1:</strong> <code>return (x)</code></p>
+
+                <h3>2. Alternatívny typ úvodzoviek</h3>
+                <p><strong>Bit 0:</strong> <code>'Hello'</code></p>
+                <p><strong>Bit 1:</strong> <code>"Hello"</code></p>
+
+                <h3>3. Poradie importov (bez závislostí)</h3>
+                <p><strong>Bit 0:</strong></p>
+                <pre>import sys
+    import os</pre>
+                <p><strong>Bit 1:</strong></p>
+                <pre>import os
+    import sys</pre>
+
+                <h3>4. Alternatívny zápis boolean hodnoty</h3>
+                <p><strong>Bit 0:</strong> <code>flag = True</code></p>
+                <p><strong>Bit 1:</strong> <code>flag = not False</code></p>
+
+                <h3>5. Logicky ekvivalentné podmienky</h3>
+                <p><strong>Bit 0:</strong> <code>if x &gt; 0:</code></p>
+                <p><strong>Bit 1:</strong> <code>if not (x &lt;= 0):</code></p>
+
+                <h3>6. Redundantný ternárny zápis</h3>
+                <p><strong>Bit 0:</strong> <code>val = a if cond else b</code></p>
+                <p><strong>Bit 1:</strong> <code>val = b if not cond else a</code></p>
+
+                <h3>7. Alternatívne výrazy pre dĺžku</h3>
+                <p><strong>Bit 0:</strong> <code>n = len(items)</code></p>
+                <p><strong>Bit 1:</strong> <code>n = sum(1 for _ in items)</code></p>
+
+                <h3>8. Medzery okolo operátorov priradenia</h3>
+                <p><strong>Bit 0:</strong> <code>y=x+5</code></p>
+                <p><strong>Bit 1:</strong> <code>y = x+5</code></p>
+
+                <h3>9. Medzery v argumentoch funkcie</h3>
+                <p><strong>Bit 0:</strong> <code>result = func(x,y)</code></p>
+                <p><strong>Bit 1:</strong> <code>result = func( x , y )</code></p>
+
+                <h3>10. Redundantné zátvorky v aritmetickom výraze</h3>
+                <p><strong>Bit 0:</strong> <code>x = a + b * c</code></p>
+                <p><strong>Bit 1:</strong> <code>x = a + (b * c)</code></p>
+            </div>
+        </div>
+    </div>
+
     <script>
         // File upload handler
         document.getElementById('file_input').addEventListener('change', function(e) {
@@ -450,6 +594,22 @@
             a.click();
             window.URL.revokeObjectURL(url);
             document.body.removeChild(a);
+        }
+
+        function openReadme() {
+            document.getElementById('readmeModal').style.display = 'block';
+        }
+
+        function closeReadme() {
+            document.getElementById('readmeModal').style.display = 'none';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('readmeModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
         }
     </script>
 </body>
