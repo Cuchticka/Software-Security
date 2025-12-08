@@ -1,3 +1,4 @@
+import io
 from flask import Flask, render_template, request, send_file, jsonify
 import os
 import sys
@@ -97,17 +98,19 @@ def transform():
 
 @app.route('/download', methods=['POST'])
 def download():
-    try:
-        transformed_code = request.form.get('code', '')
-        output_path = os.path.join(app.config['OUTPUT_FOLDER'], 'watermarked_code.py')
-        
-        with open(output_path, 'w', encoding='utf-8') as f:
-            f.write(transformed_code)
-        
-        return send_file(output_path, as_attachment=True, download_name='watermarked_code.py')
-    
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+    code = request.form.get('code', '')
+
+    # Create in-memory file
+    buffer = io.BytesIO()
+    buffer.write(code.encode('utf-8'))
+    buffer.seek(0)
+
+    return send_file(
+        buffer,
+        mimetype='text/x-python',
+        as_attachment=True,
+        download_name='watermarked_code.py'
+    )
 
 def generate_html_diff(diff_lines):
     """Generate HTML from diff lines"""
